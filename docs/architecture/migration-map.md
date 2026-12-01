@@ -94,3 +94,30 @@
 - ریسک و روش بازگشت
 
 هیچ تغییر ساختاری بزرگ در یک PR واحد ادغام نشود.
+
+
+## 6. ملاحظات مهاجرت به پلتفرم چندحوزه‌ای
+
+مهاجرت ابتدا برای Domain فعلی پخش انجام می‌شود؛ اما قراردادها از ابتدا Domain-neutral طراحی می‌شوند.
+
+### گام F — استخراج Domain Package پخش
+- تعریف DomainManifest برای distribution
+- تعریف Capabilityهای اولیه: Sales، Purchase، Marketing، Inventory و سایر موارد پس از فهرست‌برداری
+- انتقال واژگان، قواعد، Prompt Fragments، Tool Definitions و Workflowهای تخصصی از Core به Domain Package
+- نگاشت ابزارهای ERP MCP فعلی به Capabilityهای پخش
+- اتصال Ticketing MCP به‌عنوان Integration مستقل؛ مالکیت و تنظیمات آن در Domain Package مشخص می‌شود.
+- تعریف Knowledge Profile و Evaluation Dataset پخش
+
+### گام G — اثبات قابلیت تعویض حوزه
+- ساخت Domain Package نمونه دوم (مثلاً Insurance) در حد قرارداد و Fixtureهای تست، بدون نیاز به اتصال واقعی بیمه در این فاز
+- تست بارگذاری هر Domain در نصب مجزا
+- تست اینکه Core برای Domain جدید نیازمند شرط hard-coded یا تغییر منطق نیست
+- تست ردکردن Tool/Plan متعلق به Domain ناسازگار
+- تست اینکه درخواست خارج از Capabilityهای Domain فعال به ابزار مشابه حوزه دیگر منحرف نمی‌شود
+
+### اصول مهم
+- در یک نصب، Domainهای متعدد با هم فعال نمی‌شوند.
+- Capabilityهای متعدد درون Domain فعال مجازند.
+- Domain Package نباید منطق تراکنشی Conversation/Planning/Execution را کپی کند.
+- Provider Adapter نباید قواعد تخصصی کسب‌وکار را در خود پنهان کند.
+- هر Domain باید Evaluation Dataset مستقل داشته باشد؛ موفقیت در ارزیابی پخش تضمین‌کننده کیفیت در بیمه نیست.
