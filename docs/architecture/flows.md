@@ -193,3 +193,52 @@ Stateهای انتظار باید قابل بازیابی پس از Restart با
 | Conversation History | پیوستگی مکالمه | زمینه؛ نه مجوز اجرا |
 
 محتوای ERP، Ticketing، RAG و Memory نباید بتواند Policy یا System Instructions را بازنویسی کند.
+
+
+## 8. راه‌اندازی Domain در هر نصب
+
+~~~mermaid
+flowchart TD
+    A[Application Startup] --> B[Load Installation Configuration]
+    B --> C[Read Single Active Domain ID]
+    C --> D[Load Domain Manifest]
+    D --> E{Manifest and Contract Valid?}
+    E -- No --> X[Fail Startup with Configuration Error]
+    E -- Yes --> F[Register Domain Capabilities]
+    F --> G[Register Domain Tool Definitions]
+    G --> H[Connect Configured Providers]
+    H --> I[Load Domain Knowledge Profile]
+    I --> J[Start Shared Core Runtime]
+    J --> K[Handle Requests Within Active Domain]
+~~~
+
+قواعد:
+- Domain فعال از پیکربندی نصب می‌آید، نه از حدس مدل در هر پیام.
+- هر نصب فقط یک Domain فعال دارد.
+- Capabilityهای داخل همان Domain بر اساس درخواست کاربر انتخاب می‌شوند.
+- تغییر Domain نیازمند تغییر پیکربندی/بسته نصب است و در میانه مکالمه انجام نمی‌شود.
+- ناسازگاری Manifest و Core Contract باید در Startup آشکار شود.
+
+## 9. نمونه مسیریابی در Domain پخش
+
+~~~mermaid
+flowchart TD
+    A[User Request] --> B[Shared Orchestrator]
+    B --> C[Distribution Domain Context]
+    C --> D{Identify Capability}
+    D --> E[Sales]
+    D --> F[Purchase]
+    D --> G[Marketing]
+    D --> H[Inventory]
+    E --> I[Candidate Tool Retrieval]
+    F --> I
+    G --> I
+    H --> I
+    I --> J[Structured Plan]
+    J --> K[Shared Validator and Executor]
+~~~
+
+Capabilityها Orchestrator یا Agent مستقل نیستند؛ به محدودکردن Context، Tool Candidateها و قواعد معنایی کمک می‌کنند.
+
+## 10. جداسازی نسخه محصول و شرکت
+نسخه محصول، Domain Package را تعیین می‌کند؛ تنظیمات نصب، شرکت/Workspace و اتصال‌های همان مشتری را مشخص می‌کند. چند شرکت می‌توانند از یک نسخه Domain استفاده کنند، اما داده‌ها، تنظیمات اتصال و Knowledge آن‌ها باید در مرز نصب/Workspace خود جدا بماند. پیاده‌سازی اجرایی Tenant Isolation و Authentication/Authorization در فاز فعلی انجام نمی‌شود.
