@@ -33,6 +33,6 @@ The product must be reusable across industries (for example, distribution ERP an
 - A new industry still requires domain expertise, tool mapping, knowledge curation, and evaluation; changing MCP endpoints and documents alone is not sufficient.
 
 ## Related decisions
-- PostgreSQL is the transactional persistence choice for conversations, state, approvals, and structured memory.
+- PostgreSQL is the recommended transactional persistence option; final storage approval is tracked separately.
 - Chroma remains the vector store baseline; replacement requires benchmark evidence.
 - Start with one Orchestrator; specialist agents may be introduced only when evaluation demonstrates a concrete benefit.
