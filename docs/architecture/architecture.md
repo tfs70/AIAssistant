@@ -221,3 +221,57 @@ AIAssistant/
 - ساخت سیستم Ticketing جدید
 - مهاجرت Vector Store بدون Benchmark
 - Multi-agent distributed orchestration
+
+
+## 8. معماری محصول چندحوزه‌ای (تصمیم تأییدشده)
+
+### 8.1 مدل محصول
+این پروژه یک Shared AI Assistant Platform برای صنایع مختلف است؛ اما هر نصب یا نسخه عملیاتی دقیقاً به یک حوزه کسب‌وکار (Domain) اختصاص دارد. برای مثال، یک نصب Distribution و نصب دیگری Insurance است. یک نصب واحد چند Domain مستقل را هم‌زمان فعال نمی‌کند.
+
+### 8.2 Domain در برابر Business Capability
+Domain حوزه اصلی کسب‌وکار است؛ Capability بخش تخصصی داخل همان حوزه است.
+
+| Domain: Distribution | Business Capability |
+|---|---|
+| پخش | خرید |
+| پخش | فروش |
+| پخش | بازاریابی |
+| پخش | انبار |
+| پخش | تأمین‌کنندگان |
+| پخش | گزارش‌ها |
+
+Capabilityها در نسخه اول ماژول‌ها، گروه‌های ابزار، قواعد و Workflowهای تخصصی هستند؛ نه Agentهای مستقل. Orchestrator مرکزی درخواست را در چارچوب Domain نصب‌شده تحلیل و Capability مرتبط را انتخاب می‌کند.
+
+### 8.3 Shared Core و Domain Package
+Shared Core شامل Conversation Lifecycle، Orchestration، Planning، Clarification، Tool Registry، Validation، Execution، Memory Abstractions، RAG Engine، Observability و Evaluation است.
+
+هر Domain Package شامل موارد زیر است:
+- Manifest و شناسه/نسخه Domain
+- واژگان و Entityهای کسب‌وکار
+- Business Rules و Policyهای حوزه
+- Capabilityها و توضیحات مرز هرکدام
+- Tool Definitions و نگاشت به Providerها
+- Workflowها و الگوهای Intent/Clarification
+- پیکربندی دانش و منابع RAG
+- Dataset و معیارهای Evaluation تخصصی
+
+### 8.4 اصل توسعه‌پذیری
+اضافه‌کردن Domain جدید باید با پیاده‌سازی قراردادهای Domain Package و اتصال Providerهای آن ممکن باشد. کد Core نباید شامل شرط‌های وابسته به نام صنایع باشد. Domain فعال از پیکربندی نصب می‌آید؛ مدل زبانی حق تغییر Domain فعال را ندارد. اگر قابلیتی در Domain نصب‌شده وجود نداشته باشد، سیستم باید شفاف اعلام کند.
+
+### 8.5 نسخه محصول و شرکت
+- یک نسخه Domain می‌تواند به شرکت‌های متعدد در همان صنعت ارائه شود.
+- هر نصب/Workspace دارای یک Domain Package فعال است.
+- تنظیمات، Provider credentials، داده‌ها و Knowledge هر شرکت باید در مرز نصب/Workspace خودش نگهداری شود.
+- Tenant/Workspace و جداسازی داده‌ها در این مرحله فقط مرز طراحی آینده‌اند؛ پیاده‌سازی اجرایی Auth و multi-tenancy خارج از محدوده فعلی است.
+- بخش‌های خرید، فروش و انبار در یک نصب پخش، قابلیت‌های همان Domain هستند.
+
+### 8.6 Agent Strategy
+در نسخه اول فقط یک Runtime/Orchestrator مرکزی وجود دارد. Domain و Capabilityها با Metadata، قواعد، Tool Groups، Prompt Fragments و Workflow Definitions تخصصی می‌شوند. Specialist Agent مستقل فقط در آینده و بر اساس Evaluation و شواهد پیچیدگی توجیه می‌شود. هیچ Agentی مجاز نیست Validation و Execution مشترک را دور بزند.
+
+### 8.7 انتخاب زیرساخت داده
+- PostgreSQL: Conversation، Message، ConversationState، Approval، Execution metadata، تنظیمات Domain/Workspace و داده ساختاریافته Memory.
+- Chroma: Embedding و Vector Retrieval برای RAG.
+- فایل/Blob Storage: فایل اصلی اسناد در صورت نیاز.
+- Metadata، نسخه و وضعیت ingestion اسناد در پایگاه رابطه‌ای نگهداری می‌شود؛ بردارها در Chroma.
+- PostgreSQL و Chroma مکمل یکدیگرند، نه جایگزین مستقیم.
+- Chroma حفظ می‌شود تا Benchmark واقعی ضرورت تغییر را نشان دهد.
