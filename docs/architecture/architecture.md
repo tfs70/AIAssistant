@@ -154,16 +154,19 @@ Infrastructure
 - امکان جایگزینی مدل بدون تغییر منطق Orchestrator
 - ثبت نام/نسخه مدل و Prompt در Trace و Evaluation
 
-## 5. دامنه‌های منطقی
+## 5. Domain و Business Capability
+
+در هر نصب فقط یک Domain اصلی فعال است؛ برای مثال Distribution یا Insurance. فهرست زیر نمونه Capabilityهای ممکن در Domain پخش است، نه فهرست Domainهای مستقل:
 
 - Sales
 - Purchase
+- Marketing
 - Inventory
 - Knowledge
 - Support
-- Ticketing
+- Ticketing (در صورت اتصال به‌عنوان قابلیت/Integration مرتبط)
 
-در نسخه اول Domainها Tool Group و Prompt/Policy تخصصی هستند. ساخت Agent مستقل فقط وقتی انجام می‌شود که Benchmark نشان دهد تفکیک کیفیت یا نگهداشت را بهتر می‌کند.
+این Capabilityها Tool Group، قواعد، Workflow و Context تخصصی خود را دارند؛ اما در نسخه اول Agent یا Orchestrator مستقل نیستند. Orchestrator مرکزی آن‌ها را در چارچوب Domain فعال هماهنگ می‌کند.
 
 ## 6. ساختار پیشنهادی مخزن
 
