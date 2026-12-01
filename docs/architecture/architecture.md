@@ -272,7 +272,7 @@ Shared Core شامل Conversation Lifecycle، Orchestration، Planning، Clarifi
 در نسخه اول فقط یک Runtime/Orchestrator مرکزی وجود دارد. Domain و Capabilityها با Metadata، قواعد، Tool Groups، Prompt Fragments و Workflow Definitions تخصصی می‌شوند. Specialist Agent مستقل فقط در آینده و بر اساس Evaluation و شواهد پیچیدگی توجیه می‌شود. هیچ Agentی مجاز نیست Validation و Execution مشترک را دور بزند.
 
 ### 8.7 انتخاب زیرساخت داده
-- PostgreSQL: Conversation، Message، ConversationState، Approval، Execution metadata، تنظیمات Domain/Workspace و داده ساختاریافته Memory.
+- PostgreSQL (پیشنهاد زیرساختی، نیازمند تأیید نهایی): Conversation، Message، ConversationState، Approval، Execution metadata، تنظیمات Domain/Workspace و داده ساختاریافته Memory.
 - Chroma: Embedding و Vector Retrieval برای RAG.
 - فایل/Blob Storage: فایل اصلی اسناد در صورت نیاز.
 - Metadata، نسخه و وضعیت ingestion اسناد در پایگاه رابطه‌ای نگهداری می‌شود؛ بردارها در Chroma.
