@@ -242,3 +242,47 @@ ContextDocument باید محتوا و Provenance را کنار هم نگه دا
 - internal_error
 
 پیام قابل نمایش به کاربر از جزئیات فنی و Stack Trace جداست.
+
+
+## 11. قرارداد Domain Package و Capability
+
+### 11.1 DomainManifest
+
+| فیلد | نوع مفهومی | توضیح |
+|---|---|---|
+| domain_id | string | شناسه پایدار مانند distribution |
+| display_name | string | نام نمایشی حوزه |
+| package_version | string | نسخه بسته |
+| contract_version | string | نسخه قرارداد سازگار با Core |
+| capabilities | CapabilityDefinition[] | قابلیت‌های تخصصی داخل حوزه |
+| tool_groups | string[] | گروه‌های ابزار حوزه |
+| knowledge_profile | object/reference | منابع و تنظیمات RAG |
+| business_rules_version | string | نسخه قواعد کسب‌وکار |
+| evaluation_suite | string/reference | مجموعه ارزیابی حوزه |
+
+Core در Startup، Domain فعال را از پیکربندی نصب دریافت و Manifest را از نظر Schema و سازگاری نسخه اعتبارسنجی می‌کند. در هر نصب فقط یک domain_id فعال است.
+
+### 11.2 CapabilityDefinition
+
+| فیلد | نوع مفهومی | توضیح |
+|---|---|---|
+| capability_id | string | شناسه یکتا در Domain |
+| display_name | string | نام قابلیت مانند فروش یا انبار |
+| description | string | شرح مرز و مسئولیت قابلیت |
+| tool_groups | string[] | گروه‌های ابزار مرتبط |
+| intent_examples | string[] | نمونه درخواست‌ها و مرز معنایی |
+| workflow_refs | string[] | Workflowهای مرتبط |
+| knowledge_tags | string[] | برچسب‌های دانش تخصصی |
+
+Capability واحد سازمان‌دهی و تخصص معنایی درون Domain است؛ الزاماً Agent یا سرویس مستقل نیست.
+
+### 11.3 Domain در قراردادهای موجود
+- ConversationState.domain باید با Domain فعال نصب برابر باشد؛ مدل نمی‌تواند آن را به Domain دیگری تغییر دهد.
+- Plan.domain باید با Domain فعال و نسخه Manifest سازگار باشد.
+- ToolDefinition.domain باید با Domain نصب‌شده تطبیق داشته باشد.
+- Tool Registry فقط ابزارهای Domain فعال را به Candidate Retrieval ارائه می‌کند.
+- ToolDefinition می‌تواند یک یا چند capability_id داشته باشد تا ابزارهای خرید، فروش و انبار تفکیک شوند.
+- UserContext در آینده می‌تواند Tenant/Workspace را حمل کند؛ در این فاز این فیلدها هویت یا مجوز واقعی ایجاد نمی‌کنند.
+
+### 11.4 قرارداد Provider و Domain
+Domain Package نباید به MCP وابسته شود. بسته ToolDefinition و قرارداد داخلی را معرفی می‌کند؛ Integration Adapter آن را به MCP یا API واقعی نگاشت می‌کند. یک Domain می‌تواند Providerهای متفاوت داشته باشد، بدون تغییر Core.
