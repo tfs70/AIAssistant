@@ -6,7 +6,12 @@ import time
 from pathlib import Path
 from typing import Any
 
-from module.decision_module import DecisionValidationError, create_decision_model, decide_route
+from module.decision_module import (
+    DecisionValidationError,
+    create_decision_model,
+    create_tool_planner_model,
+    decide_route,
+)
 from module.mcp_module import close_mcp, connect_mcp
 from module.tool_module import get_available_tools
 
@@ -66,6 +71,7 @@ def evaluate_route(
 async def run(model_name: str) -> dict[str, Any]:
     dataset = load_dataset()
     model = create_decision_model(model_name)
+    planner_model = create_tool_planner_model(model_name)
 
     http_client = None
     stream_context = None
@@ -104,6 +110,7 @@ async def run(model_name: str) -> dict[str, Any]:
                     query=case["query"],
                     available_tools=tools,
                     model=model,
+                    planner_model=planner_model,
                 )
                 passed = evaluate_route(decision, case["expected_path"])
             except Exception as exc:
