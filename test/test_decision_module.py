@@ -38,50 +38,44 @@ TOOLS = [
 
 def make_model_response(decision: dict) -> Mock:
     model = Mock()
-    model.invoke.return_value = json.dumps(
-        decision,
-        ensure_ascii=False,
-    )
+    model.invoke.return_value = json.dumps(decision, ensure_ascii=False)
     return model
 
 
-def test_greeting_routes_to_chat():
-    model = make_model_response({
-        "route": "chat",
-        "tool_calls": [],
-        "rag_query": None,
-        "confidence": 0.98,
-    })
+def test_greeting_routes_to_chat_without_model_calls():
+    model = Mock(side_effect=AssertionError("Greeting must bypass the model"))
 
     result = decide_route(
         query="سلام، خوبی؟",
         available_tools=TOOLS,
         model=model,
+        planner_model=model,
     )
 
     assert result["route"] == "chat"
     assert result["tool_calls"] == []
-
-    assert model.invoke.call_count == 0
+    model.invoke.assert_not_called()
 
 
 def test_actual_purchases_selects_matching_tool():
-    model = make_model_response({
+    router = make_model_response({
         "route": "tool",
-        "tool_calls": [
-            {
-                "name": "GetActualPurchases",
-                "arguments": {"topCount": 10},
-            }
-        ],
         "rag_query": None,
         "confidence": 0.95,
+        "reason": "گزارش عملیاتی خرید",
+    })
+    planner = make_model_response({
+        "tool_calls": [{
+            "name": "GetActualPurchases",
+            "arguments": {"topCount": 10},
+        }],
     })
 
     result = decide_route(
-        query="ده محصولی که بیشترین خرید واقعی را داشته‌اند نشان بده",
-        available_tools=TOOLS,
-        model=model,
+        "ده محصولی که بیشترین خرید واقعی را داشته‌اند نشان بده",
+        TOOLS,
+        model=router,
+        planner_model=planner,
     )
 
     assert result["route"] == "tool"
@@ -89,65 +83,69 @@ def test_actual_purchases_selects_matching_tool():
 
 
 def test_purchase_orders_are_distinguished_from_actual_purchases():
-    model = make_model_response({
+    router = make_model_response({
         "route": "tool",
-        "tool_calls": [
-            {
-                "name": "GetPurchaseOrders",
-                "arguments": {"topCount": 10},
-            }
-        ],
         "rag_query": None,
         "confidence": 0.94,
+        "reason": "گزارش سفارش خرید",
+    })
+    planner = make_model_response({
+        "tool_calls": [{
+            "name": "GetPurchaseOrders",
+            "arguments": {"topCount": 10},
+        }],
     })
 
     result = decide_route(
-        query="ده محصول اول در سفارش‌های خرید را نشان بده",
-        available_tools=TOOLS,
-        model=model,
+        "ده محصول اول در سفارش‌های خرید را نشان بده",
+        TOOLS,
+        model=router,
+        planner_model=planner,
     )
 
     assert result["tool_calls"][0]["name"] == "GetPurchaseOrders"
 
 
-def test_document_question_routes_to_rag():
-    model = make_model_response({
+def test_document_question_routes_to_rag_without_tool_planning():
+    router = make_model_response({
         "route": "rag",
-        "tool_calls": [],
         "rag_query": "شرایط و مراحل فرایند خرید",
         "confidence": 0.91,
+        "reason": "پرسش درباره مستندات",
     })
+    planner = Mock(side_effect=AssertionError("RAG-only must not plan tools"))
 
     result = decide_route(
-        query="شرایط و مراحل فرایند خرید در مستندات چیست؟",
-        available_tools=TOOLS,
-        model=model,
+        "شرایط و مراحل فرایند خرید در مستندات چیست؟",
+        TOOLS,
+        model=router,
+        planner_model=planner,
     )
 
     assert result["route"] == "rag"
     assert result["rag_query"]
+    planner.invoke.assert_not_called()
 
 
-def test_combined_request_routes_to_tool_and_rag():
-    model = make_model_response({
+def test_combined_request_routes_then_plans_tools():
+    router = make_model_response({
         "route": "tool_and_rag",
-        "tool_calls": [
-            {
-                "name": "GetActualPurchases",
-                "arguments": {"topCount": 5},
-            }
-        ],
         "rag_query": "تعریف و معیارهای خرید واقعی",
         "confidence": 0.89,
+        "reason": "نیازمند گزارش و مستندات",
+    })
+    planner = make_model_response({
+        "tool_calls": [{
+            "name": "GetActualPurchases",
+            "arguments": {"topCount": 5},
+        }],
     })
 
     result = decide_route(
-        query=(
-            "پنج محصولی را که بیشترین خرید واقعی داشته‌اند پیدا کن "
-            "و معیار تعریف خرید واقعی در مستندات را هم توضیح بده."
-        ),
-        available_tools=TOOLS,
-        model=model,
+        "پنج محصولی را که بیشترین خرید واقعی داشته‌اند پیدا کن و معیار تعریف خرید واقعی در مستندات را هم توضیح بده.",
+        TOOLS,
+        model=router,
+        planner_model=planner,
     )
 
     assert result["route"] == "tool_and_rag"
@@ -155,60 +153,83 @@ def test_combined_request_routes_to_tool_and_rag():
     assert result["rag_query"]
 
 
-def test_router_prompt_uses_dynamic_tool_catalog():
-    model = make_model_response({
+def test_router_prompt_does_not_receive_tool_catalog():
+    router = make_model_response({
         "route": "tool",
-        "tool_calls": [
-            {
-                "name": "GetActualPurchases",
-                "arguments": {},
-            }
-        ],
         "rag_query": None,
         "confidence": 0.90,
+        "reason": "درخواست عملیاتی",
     })
+    planner = make_model_response({"tool_calls": [{
+        "name": "GetActualPurchases",
+        "arguments": {},
+    }]})
 
     decide_route(
-        query="محصولات خریداری‌شده را نشان بده",
-        available_tools=TOOLS,
-        model=model,
+        "محصولات خریداری‌شده را نشان بده",
+        TOOLS,
+        model=router,
+        planner_model=planner,
     )
 
-    prompt = str(model.invoke.call_args)
+    route_prompt = router.invoke.call_args.args[0]
+    planner_prompt = planner.invoke.call_args.args[0]
 
-    assert "GetActualPurchases" in prompt
-    assert "GetPurchaseOrders" in prompt
-    assert "vendorNames" in prompt
+    assert "فهرست ابزارهای موجود در MCP" not in route_prompt
+    assert "GetActualPurchases" not in route_prompt
+    assert "GetActualPurchases" in planner_prompt
+    assert "vendorNames" in planner_prompt
 
 
-def test_router_does_not_accept_unknown_tool():
-    model = make_model_response({
+def test_planner_does_not_accept_unknown_tool():
+    router = make_model_response({
         "route": "tool",
-        "tool_calls": [
-            {
-                "name": "HardcodedOrUnknownTool",
-                "arguments": {},
-            }
-        ],
         "rag_query": None,
         "confidence": 0.99,
+        "reason": "درخواست عملیاتی",
+    })
+    planner = make_model_response({
+        "tool_calls": [{
+            "name": "HardcodedOrUnknownTool",
+            "arguments": {},
+        }],
     })
 
-    with pytest.raises((ValueError, KeyError)):
+    with pytest.raises(ValueError, match="Unknown tool"):
         decide_route(
-            query="اطلاعات خرید را بده",
-            available_tools=TOOLS,
-            model=model,
+            "اطلاعات خرید را بده",
+            TOOLS,
+            model=router,
+            planner_model=planner,
         )
 
 
 def test_router_rejects_malformed_json():
-    model = Mock()
-    model.invoke.return_value = "این پاسخ JSON معتبر نیست"
+    router = Mock()
+    router.invoke.return_value = "این پاسخ JSON معتبر نیست"
 
-    with pytest.raises((ValueError, json.JSONDecodeError)):
+    with pytest.raises(ValueError, match="invalid JSON"):
         decide_route(
-            query="اطلاعات خرید را بده",
-            available_tools=TOOLS,
-            model=model,
+            "اطلاعات خرید را بده",
+            TOOLS,
+            model=router,
+            planner_model=Mock(),
+        )
+
+
+def test_tool_route_without_tool_calls_is_rejected():
+    router = make_model_response({
+        "route": "tool",
+        "rag_query": None,
+        "confidence": 0.9,
+        "reason": "درخواست عملیاتی",
+    })
+    planner = make_model_response({"tool_calls": []})
+
+    with pytest.raises(ValueError, match="requires tool calls"):
+        decide_route(
+            "اطلاعات خرید را بده",
+            TOOLS,
+            model=router,
+            planner_model=planner,
         )
