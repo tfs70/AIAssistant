@@ -24,7 +24,7 @@ OLLAMA_HOST = os.getenv(
 
 MODEL_NAME = os.getenv(
     "MODEL_NAME",
-    "qwen3:1.7b"
+    "qwen3.5:4b"
 )
 
 JWT_TOKEN = os.getenv(

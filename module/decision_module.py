@@ -1,14 +1,15 @@
 
 import json
 import os
-from typing import Any, Final
+from typing import Any, Final, Literal
 
 from langchain_ollama import ChatOllama
+from pydantic import BaseModel, Field
 
 
 MODEL_NAME: Final[str] = os.getenv(
     "DECISION_MODEL",
-    "qwen3.5:4b",
+    "qwen3.5:9b",
 ).strip()
 
 VALID_ROUTES: Final[set[str]] = {
@@ -18,6 +19,29 @@ VALID_ROUTES: Final[set[str]] = {
     "tool_and_rag",
     "out_of_scope",
 }
+
+
+class ToolCallOutput(BaseModel):
+    """One tool call returned by the decision model."""
+
+    name: str
+    arguments: dict[str, Any]
+
+
+class DecisionOutput(BaseModel):
+    """Strict structured output contract for request routing."""
+
+    route: Literal[
+        "chat",
+        "tool",
+        "rag",
+        "tool_and_rag",
+        "out_of_scope",
+    ]
+    tool_calls: list[ToolCallOutput]
+    rag_query: str | None
+    confidence: float = Field(ge=0.0, le=1.0)
+    reason: str
 
 SYSTEM_PROMPT: Final[str] = """
 تو ماژول تصمیم‌گیری یک دستیار هوشمند هستی.
@@ -463,7 +487,7 @@ def decide_route(
     Args:
         query: User's message.
         available_tools: Tool metadata retrieved from MCP.
-        model: Optional LangChain-compatible model, useful for testing.
+        model: Optional LangChain chat model, useful for testing.
 
     Returns:
         A validated routing decision.
@@ -479,17 +503,38 @@ def decide_route(
         for tool in available_tools
     ]
 
+    print("\n===== AVAILABLE MCP TOOLS =====")
+    for tool in normalized_tools:
+        print(f"- {tool['name']}: {tool['description']}")
+    print("===== END AVAILABLE MCP TOOLS =====\n")
+
     tool_names = [tool["name"] for tool in normalized_tools]
 
     if len(tool_names) != len(set(tool_names)):
-        raise ValueError("The available tool catalog contains duplicate names.")
+        raise ValueError(
+            "The available tool catalog contains duplicate names."
+        )
 
+    # Use the injected model when supplied; otherwise create the configured
+    # Ollama model. Do not use format="json" here: with_structured_output
+    # supplies the Pydantic JSON Schema to Ollama.
     selected_model = model or ChatOllama(
-                        model=MODEL_NAME,
-                        temperature=0,
-                        format="json",
-                        reasoning=False,
-                     )
+        model=MODEL_NAME,
+        temperature=0,
+        reasoning=False,
+    )
+
+    if not hasattr(selected_model, "with_structured_output"):
+        raise TypeError(
+            "The decision model must support with_structured_output(). "
+            "Use ChatOllama or another compatible LangChain chat model."
+        )
+
+    structured_model = selected_model.with_structured_output(
+        DecisionOutput,
+        method="json_schema",
+        include_raw=True,
+    )
 
     prompt = f"""
 {SYSTEM_PROMPT}
@@ -500,20 +545,152 @@ def decide_route(
 درخواست کاربر:
 {query}
 
-تصمیم را مطابق قالب JSON مشخص‌شده برگردان.
+تصمیم را مطابق ساختار اجباری تعریف‌شده برگردان.
+تمام فیلدهای ساختار خروجی باید وجود داشته باشند.
 """.strip()
 
-    response = selected_model.invoke(prompt)
+    response = structured_model.invoke(prompt)
 
     print("\n===== DECISION MODEL DEBUG =====")
     print(f"Model: {MODEL_NAME}")
-    print(f"Response type: {type(response).__name__}")
-    print(f"Response repr: {response!r}")
+
+    if not isinstance(response, dict):
+        raise ValueError(
+            "Structured model returned an unexpected response type: "
+            f"{type(response).__name__}"
+        )
+
+    raw_response = response.get("raw")
+    parsing_error = response.get("parsing_error")
+    parsed_response = response.get("parsed")
+
+    print(f"Raw response type: {type(raw_response).__name__}")
+    print(f"Raw response: {raw_response!r}")
+    print(f"Parsing error: {parsing_error!r}")
+    print(f"Parsed response: {parsed_response!r}")
     print("===== END DEBUG =====\n")
 
-    decision = _parse_model_output(response)
+    if parsing_error is not None:
+        raise ValueError(
+            "The decision model returned an invalid structured response: "
+            f"{parsing_error}"
+        ) from parsing_error
 
-    return _validate_decision(
-        decision=decision,
-        available_tools=normalized_tools,
-    )
+    if parsed_response is None:
+        raise ValueError(
+            "The decision model returned no parsed structured decision."
+        )
+
+    if isinstance(parsed_response, BaseModel):
+        decision = parsed_response.model_dump()
+    elif isinstance(parsed_response, dict):
+        decision = parsed_response
+    else:
+        raise ValueError(
+            "Structured decision must be a Pydantic model or dictionary; "
+            f"received {type(parsed_response).__name__}."
+        )
+
+
+    # Validate the model's decision against the live MCP schemas.
+    # If validation fails, give the model one schema-grounded repair attempt.
+    try:
+        return _validate_decision(
+            decision=decision,
+            available_tools=normalized_tools,
+        )
+
+    except ValueError as validation_error:
+
+        repair_prompt = f"""
+    {SYSTEM_PROMPT}
+
+    در تصمیم قبلی خطای اعتبارسنجی پیدا شده است.
+    فقط همان تصمیم را اصلاح کن؛ ابزار مناسب را بی‌دلیل تغییر نده.
+
+    درخواست اصلی کاربر:
+    {query}
+
+    فهرست واقعی ابزارها و input_schema آن‌ها:
+    {json.dumps(normalized_tools, ensure_ascii=False, indent=2)}
+
+    تصمیم قبلی که اعتبارسنجی آن شکست خورده است:
+    {json.dumps(decision, ensure_ascii=False, indent=2)}
+
+    خطای دقیق اعتبارسنجی:
+    {str(validation_error)}
+
+    قوانین اصلاح:
+    1. نام ابزار و تمام آرگومان‌ها را فقط با input_schema همان ابزار تطبیق بده.
+    2. هیچ آرگومان تعریف‌نشده‌ای ارسال نکن.
+    3. اگر آرگومان اختیاری در درخواست کاربر شواهدی ندارد، آن را حذف کن؛
+    حتی اگر در ابزار دیگری وجود داشته باشد.
+    4. برای آرگومان نامعتبر، ابتدا بررسی کن آیا پارامتر متناظر و معتبر
+    در schema همین ابزار وجود دارد یا خیر. فقط در صورت وجود شواهد،
+    آن را جایگزین کن؛ در غیر این صورت حذفش کن.
+    5. مقدار پیش‌فرض ابزار را خودت ارسال نکن؛ اجازه بده خود ابزار از default
+    خودش استفاده کند.
+    6. اگر یک آرگومان اجباری قابل تعیین نیست، به‌جای حدس زدن، مسیر chat
+    را انتخاب کن و از کاربر اطلاعات لازم را بخواه.
+    7. تمام فیلدهای قرارداد Structured Output را برگردان.
+
+    اکنون فقط تصمیم اصلاح‌شده را مطابق JSON Schema خروجی بده.
+    """.strip()
+
+        print("\n===== DECISION VALIDATION REPAIR =====")
+        print(f"Validation error: {validation_error}")
+        print(f"Repair prompt length: {len(repair_prompt)}")
+
+        repair_response = structured_model.invoke(repair_prompt)
+
+        if not isinstance(repair_response, dict):
+            raise ValueError(
+                "Structured repair returned an unexpected response type: "
+                f"{type(repair_response).__name__}"
+            )
+
+        repair_raw = repair_response.get("raw")
+        repair_error = repair_response.get("parsing_error")
+        repair_parsed = repair_response.get("parsed")
+
+        print(f"Repair raw response: {repair_raw!r}")
+        print(f"Repair parsing error: {repair_error!r}")
+        print(f"Repair parsed response: {repair_parsed!r}")
+        print("===== END REPAIR =====\n")
+
+        if repair_error is not None:
+            raise ValueError(
+                "The decision model returned an invalid structured response "
+                f"during validation repair: {repair_error}"
+            ) from repair_error
+
+        if repair_parsed is None:
+            raise ValueError(
+                "The decision model returned no parsed decision "
+                "during validation repair."
+            )
+
+        if isinstance(repair_parsed, BaseModel):
+            repaired_decision = repair_parsed.model_dump()
+
+        elif isinstance(repair_parsed, dict):
+            repaired_decision = repair_parsed
+
+        else:
+            raise ValueError(
+                "Repaired decision must be a Pydantic model or dictionary; "
+                f"received {type(repair_parsed).__name__}."
+            )
+
+        print(
+            "Repaired decision validation started:",
+            json.dumps(repaired_decision, ensure_ascii=False),
+        )
+
+        # Validate the repaired decision again.
+        # If it still fails, propagate the error and do not execute the tool.
+        return _validate_decision(
+            decision=repaired_decision,
+            available_tools=normalized_tools,
+        )
+
