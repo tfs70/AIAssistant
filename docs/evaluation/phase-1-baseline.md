@@ -89,3 +89,31 @@ Baseline عددی هنوز ثبت نشده است. برای ثبت آن باید
 - اصلاح یا قرنطینه تست‌های مخرب
 - اجرای Baseline واقعی و ذخیره نتایج همراه با metadata
 - تأیید معیارهای پذیرش پیش از شروع بازطراحی Core
+
+## اجرای Baseline مسیریابی
+
+Runner اولیه به Dataset نسخه‌بندی‌شده متصل شده است:
+
+```powershell
+python -m evaluation.run_routing_baseline
+```
+
+انتخاب مدل:
+
+```powershell
+$env:DECISION_MODEL = "qwen3.5:4b"
+python -m evaluation.run_routing_baseline
+```
+
+ذخیره خروجی:
+
+```powershell
+python -m evaluation.run_routing_baseline --output evaluation/results/baseline.json
+```
+
+این Runner به Ollama و ERP MCP در دسترس نیاز دارد و باید به‌صورت Live و آگاهانه اجرا شود؛ در تست‌های Unit پیش‌فرض اجرا نمی‌شود.
+
+در این مرحله فقط مسیرهایی که Router فعلی می‌تواند نمایش دهد امتیازدهی می‌شوند: ERP Tool، RAG، ترکیبی، Greeting و Out-of-Scope. کیس‌های Conversation Retrieval، User Memory و Clarification در گزارش به‌عنوان قابلیت‌های پشتیبانی‌نشده در Router فعلی ثبت می‌شوند و از مخرج Accuracy حذف می‌شوند؛ حذف آن‌ها از Dataset مجاز نیست.
+
+این Runner فعلاً ارزیابی کامل Capability، Tool selection، آرگومان‌ها، کیفیت Retrieval یا صحت پاسخ را انجام نمی‌دهد. این موارد باید در گام‌های بعدی Evaluation اضافه شوند. خروجی هر اجرا باید همراه با نسخه Dataset، مدل، Prompt و Tool Catalog نگهداری شود.
+
