@@ -1,6 +1,7 @@
 
 import json
 import os
+import re
 from typing import Any, Final
 
 from langchain_ollama import ChatOllama
@@ -495,6 +496,54 @@ def _validate_decision(
     }
 
 
+class DecisionValidationError(ValueError):
+    """Validation failure that preserves the model's unvalidated decision."""
+
+    def __init__(self, message: str, raw_decision: dict[str, Any]):
+        super().__init__(message)
+        self.raw_decision = raw_decision
+
+
+_GREETING_PATTERNS: Final[tuple[str, ...]] = (
+    r"^(سلام|درود|صبح بخیر|عصر بخیر|وقت بخیر)[!،,. ]*$",
+    r"^(ممنون|متشکرم|مرسی|سپاس)( از شما)?[!،,. ]*$",
+    r"^(خداحافظ|خدانگهدار)[!،,. ]*$",
+)
+
+_ERP_TERMS: Final[tuple[str, ...]] = (
+    "erp", "پرسيس", "پرسیس", "سیستم", "نرم افزار", "نرم‌افزار",
+    "خرید", "فروش", "فاکتور", "سفارش", "انبار", "کالا", "تامین",
+    "تأمین", "تامین‌کننده", "تأمین‌کننده", "ویزیتور", "فروشنده",
+    "فرم", "رسید", "گزارش", "فرایند", "فرآیند", "ثبت", "موجودی",
+    "فاکتور", "مرکز هزینه", "هدف فروش", "هدف خرید",
+)
+
+
+def _scope_guard(query: str) -> dict[str, Any] | None:
+    """Handle unambiguous greetings and clearly non-ERP requests in Python."""
+    normalized = re.sub(r"\\s+", " ", query.strip().lower())
+
+    if any(re.fullmatch(pattern, normalized) for pattern in _GREETING_PATTERNS):
+        return {
+            "route": "chat",
+            "tool_calls": [],
+            "rag_query": None,
+            "confidence": 1.0,
+            "reason": "احوال‌پرسی یا تشکر کوتاه",
+        }
+
+    if not any(term in normalized for term in _ERP_TERMS):
+        return {
+            "route": "out_of_scope",
+            "tool_calls": [],
+            "rag_query": None,
+            "confidence": 1.0,
+            "reason": "درخواست خارج از حوزه نرم‌افزار ERP",
+        }
+
+    return None
+
+
 def decide_route(
     query: str,
     available_tools: list[Any],
@@ -529,6 +578,10 @@ def decide_route(
     if len(tool_names) != len(set(tool_names)):
         raise ValueError("The available tool catalog contains duplicate names.")
 
+    guarded_decision = _scope_guard(query)
+    if guarded_decision is not None:
+        return guarded_decision
+
     selected_model = model or create_decision_model()
 
     prompt = f"""
@@ -547,7 +600,10 @@ def decide_route(
 
     decision = _parse_model_output(response)
 
-    return _validate_decision(
-        decision=decision,
-        available_tools=normalized_tools,
-    )
+    try:
+        return _validate_decision(
+            decision=decision,
+            available_tools=normalized_tools,
+        )
+    except ValueError as exc:
+        raise DecisionValidationError(str(exc), decision) from exc
