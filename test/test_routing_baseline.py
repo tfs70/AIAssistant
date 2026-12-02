@@ -49,3 +49,42 @@ def test_out_of_scope_route_cannot_include_tools_or_rag():
         },
         "reject",
     ) is True
+
+
+
+def test_greeting_is_handled_without_calling_the_model():
+    from module.decision_module import decide_route
+
+    class ExplodingModel:
+        def invoke(self, prompt):
+            raise AssertionError("Model must not be called for a greeting")
+
+    result = decide_route("سلام، وقت بخیر", [], model=ExplodingModel())
+    assert result["route"] == "chat"
+    assert result["tool_calls"] == []
+
+
+def test_unrelated_request_is_rejected_without_calling_the_model():
+    from module.decision_module import decide_route
+
+    class ExplodingModel:
+        def invoke(self, prompt):
+            raise AssertionError("Model must not be called out of scope")
+
+    result = decide_route("فاصله زمین تا ماه چقدر است؟", [], model=ExplodingModel())
+    assert result["route"] == "out_of_scope"
+    assert result["tool_calls"] == []
+    assert result["rag_query"] is None
+
+
+def test_erp_request_is_not_rejected_by_scope_guard():
+    from module.decision_module import _scope_guard
+
+    assert _scope_guard("فروش کل شرکت در ماه گذشته چقدر بوده؟") is None
+
+
+def test_validation_error_preserves_raw_route():
+    from module.decision_module import DecisionValidationError
+
+    error = DecisionValidationError("invalid tool", {"route": "tool"})
+    assert error.raw_decision["route"] == "tool"
