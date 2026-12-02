@@ -63,6 +63,9 @@ def test_greeting_is_handled_without_calling_the_model():
     assert result["route"] == "chat"
     assert result["tool_calls"] == []
 
+    acknowledgement = decide_route("ممنون، متوجه شدم", [], model=ExplodingModel())
+    assert acknowledgement["route"] == "chat"
+
 
 def test_unrelated_request_is_rejected_without_calling_the_model():
     from module.decision_module import decide_route
