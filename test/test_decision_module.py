@@ -62,6 +62,8 @@ def test_greeting_routes_to_chat():
     assert result["route"] == "chat"
     assert result["tool_calls"] == []
 
+    assert model.invoke.call_count == 0
+
 
 def test_actual_purchases_selects_matching_tool():
     model = make_model_response({
