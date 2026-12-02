@@ -20,15 +20,24 @@ VALID_ROUTES: Final[set[str]] = {
     "out_of_scope",
 }
 
-# Ollama receives this JSON Schema directly, so valid JSON must also match
-# the routing contract expected by _validate_decision.
-DECISION_JSON_SCHEMA: Final[dict[str, Any]] = {
+# The first model call classifies the required information sources only.
+ROUTE_JSON_SCHEMA: Final[dict[str, Any]] = {
     "type": "object",
     "properties": {
-        "route": {
-            "type": "string",
-            "enum": sorted(VALID_ROUTES),
-        },
+        "route": {"type": "string", "enum": sorted(VALID_ROUTES)},
+        "rag_query": {"type": ["string", "null"]},
+        "confidence": {"type": "number"},
+        "reason": {"type": "string"},
+    },
+    "required": ["route", "rag_query", "confidence", "reason"],
+    "additionalProperties": False,
+}
+
+# Tool planning is a separate model call and receives the catalog only when
+# the classifier has determined that live ERP data is required.
+TOOL_PLAN_JSON_SCHEMA: Final[dict[str, Any]] = {
+    "type": "object",
+    "properties": {
         "tool_calls": {
             "type": "array",
             "items": {
@@ -41,158 +50,74 @@ DECISION_JSON_SCHEMA: Final[dict[str, Any]] = {
                 "additionalProperties": False,
             },
         },
-        "rag_query": {"type": ["string", "null"]},
-        "confidence": {"type": "number"},
-        "reason": {"type": "string"},
     },
-    "required": [
-        "route",
-        "tool_calls",
-        "rag_query",
-        "confidence",
-        "reason",
-    ],
+    "required": ["tool_calls"],
     "additionalProperties": False,
 }
 
 SYSTEM_PROMPT: Final[str] = """
-تو ماژول تصمیم‌گیری یک دستیار هوشمند هستی.
+تو مرحله اول Orchestrator یک دستیار تخصصی Persis ERP هستی.
 
-وظیفه تو فقط تعیین مسیر درخواست است؛
-نباید ابزارها را اجرا کنی یا پاسخ نهایی کاربر را تولید کنی.
+وظیفه تو فقط تشخیص نوع درخواست و منبع اطلاعات موردنیاز است.
+در این مرحله ابزار انتخاب نکن، آرگومان نساز و پاسخ نهایی کاربر را ننویس.
 
 مسیرهای مجاز:
-- chat: گفت‌وگوی عادی، بدون ابزار و بدون جست‌وجوی اسناد
-- tool: استفاده از یک یا چند ابزار
-- rag: جست‌وجو در اسناد
-- tool_and_rag: استفاده هم‌زمان از ابزار و جست‌وجوی اسناد
-- out_of_scope: درخواست نامرتبط با حوزه کاری دستیار Persis ERP
+- tool: درخواست به داده یا عملیات زنده ERP نیاز دارد.
+- rag: پاسخ فقط به جست‌وجو در اسناد و راهنماهای شرکت نیاز دارد.
+- tool_and_rag: درخواست هم‌زمان به داده زنده ERP و اسناد شرکت نیاز دارد.
+- chat: گفت‌وگوی کوتاه و مجاز، مانند احوال‌پرسی.
+- out_of_scope: درخواست خارج از حوزه ERP، فرایندهای سازمانی و قابلیت‌های فعال.
 
-قوانین انتخاب ابزار:
-1. ابزارها را فقط از فهرست ارائه‌شده انتخاب کن.
-2. انتخاب را بر اساس توضیحات و input_schema واقعی ابزار انجام بده.
-3. اگر چند ابزار برای بخش‌های مختلف درخواست لازم‌اند، همه را انتخاب کن.
-4. اگر ابزار لازم نیست، tool_calls باید آرایه خالی باشد.
-5. نام ابزار و پارامترها را حدس نزن.
+قواعد:
+1. گزارش‌ها، آمار، وضعیت‌ها، فهرست‌ها و عملیات جاری خرید/فروش به داده زنده ERP نیاز دارند و مسیر tool هستند.
+2. راهنمای استفاده از ERP، نحوه ثبت فرم، کاربرد فیلد، دستورالعمل و مراحل فرایند مستندشده مسیر rag هستند.
+3. اگر هر دو منبع لازم‌اند، مسیر tool_and_rag را انتخاب کن.
+4. سؤال آموزشی یا تعریفی درباره ERP را صرفاً به دلیل آموزشی بودن به chat نفرست؛ اگر پاسخ در اسناد شرکت است مسیر rag را انتخاب کن.
+5. برای مسیر rag و tool_and_rag، rag_query روشن و مناسب جست‌وجو تولید کن.
+6. برای مسیر tool، rag_query باید null باشد.
+7. درخواست عمومی مستقل از ERP مانند ورزش، جغرافیا، سرگرمی، شعر یا قیمت بازار خارج از محدوده است.
+8. هیچ ابزار یا نام ابزاری را حدس نزن؛ در این مرحله اصلاً ابزار انتخاب نکن.
+9. confidence عددی بین صفر و یک و reason توضیحی کوتاه باشد.
+10. خروجی فقط JSON معتبر مطابق Schema باشد.
+""".strip()
 
+TOOL_PLANNER_PROMPT: Final[str] = """
+تو مرحله برنامه‌ریزی ابزار در یک دستیار تخصصی Persis ERP هستی.
 
-قوانین بسیار مهم آرگومان‌ها:
+وظیفه تو فقط ساخت Tool Call برای درخواست عملیاتی کاربر است.
+مسیر درخواست قبلاً توسط Orchestrator تعیین شده است؛ آن را تغییر نده.
+ابزارها را اجرا نکن و پاسخ نهایی کاربر را تولید نکن.
 
-1. ابتدا منظور کاربر را از درخواست فعلی و زمینه معتبر مکالمه استخراج کن؛
-   سپس ابزار مناسب را انتخاب کن و آرگومان‌های آن را بساز.
-
-2. اصل اساسی: حداقل آرگومان‌های لازم را ارسال کن.
-   هر آرگومان باید شواهد مشخصی در درخواست فعلی یا زمینه معتبر مکالمه
-   داشته باشد. اگر چنین شواهدی وجود ندارد، آرگومان را حذف کن؛
-   حتی اگر مقدار آن متداول، مفید یا منطقی به نظر برسد.
-
-3. مقدار پارامتر را فقط در یکی از این شرایط ارسال کن:
-   - کاربر مقدار آن را صریحاً بیان کرده است.
-   - مقدار آن بدون ابهام از درخواست کاربر قابل استخراج است.
-   - مقدار آن در زمینه معتبر مکالمه مشخص شده و هنوز برای درخواست
-     فعلی معتبر است.
-
-4. اطلاعات عمومی، عادت‌های رایج، نمونه‌های موجود در توضیحات ابزار،
-   مقادیر پیش‌فرض schema و حدس شخصی، شواهد معتبر برای تعیین مقدار
-   پارامتر نیستند.
-
-5. اگر کاربر تعداد نتایج را مشخص نکرده است، پارامتر مربوط به تعداد
-   نتایج را ارسال نکن. واژه‌هایی مانند «بیشترین»، «برترین» یا
-   «لیست کن» به‌تنهایی تعداد مشخصی را تعیین نمی‌کنند.
-
-6. اگر کاربر بازه زمانی مشخصی را بیان کرده است، مقدار پارامتر زمانی
-   را دقیقاً از همان بازه استخراج کن؛ اما پارامترهای اختیاری نامرتبط
-   را صرفاً به دلیل مشخص بودن بازه زمانی اضافه نکن.
-
-7. مقدار default در input_schema متعلق به قرارداد ابزار است.
-   اگر کاربر مقدار آن پارامتر را مشخص نکرده، پارامتر اختیاری را
-   حذف کن تا ابزار یا سرور MCP مطابق قرارداد خودش عمل کند.
-
-8. پارامتر نامشخص را با null، صفر، عدد رایج یا مقدار پیش‌فرض
-   جایگزین نکن؛ آن را از arguments حذف کن، مگر اینکه پارامتر
-   اجباری باشد و schema یا قرارداد ابزار صراحتاً مقدار null را
-   به‌عنوان ورودی معتبر الزامی کرده باشد.
-
-9. نام اشخاص، شرکت‌ها، برندها و تأمین‌کنندگان را با حفظ عبارت
-   ارائه‌شده توسط کاربر منتقل کن. پیشوندهای نام شرکت را خودسرانه
-   حذف نکن و نام را ترجمه یا بازنویسی نکن.
-
-10. قبل از تولید JSON نهایی، تمام آرگومان‌ها را جداگانه بررسی کن:
-    - چه عبارت یا اطلاعاتی این مقدار را توجیه می‌کند؟
-    - آیا مقدار واقعاً از درخواست یا زمینه معتبر استخراج شده است؟
-    - آیا می‌توان بدون این آرگومان درخواست را با قرارداد ابزار اجرا کرد؟
-    اگر مقدار مستند نیست، یا پارامتر اختیاری و غیرضروری است،
-    آن را حذف کن.
-
-11. بررسی نهایی باید روی خود JSON انجام شود، نه فقط روی reason.
-    نوشتن اینکه پارامتری مشخص نشده، مجوز ارسال مقدار حدسی آن نیست.
-    بین توضیح تصمیم و آرگومان‌های خروجی هیچ تناقضی نباید وجود داشته باشد.
-
-12. اگر پارامتر اجباری است و مقدار معتبر آن در دسترس نیست، ابزار را
-    با مقدار حدسی فراخوانی نکن. مطابق سیاست مسیریابی، درخواست را
-    برای دریافت اطلاعات لازم به مسیر chat هدایت کن.
-
-13. آرگومان‌های خروجی باید فقط شامل پارامترهای تعریف‌شده در
-    input_schema همان ابزار باشند. هیچ پارامتر اضافه‌ای تولید نکن.
-
-    
-قوانین RAG:
-- درخواست‌های مربوط به محتوای اسناد، راهنمای کاربری ERP، فرم‌های سازمانی،
-  فیلدهای فرم‌ها، کاربرد اسناد و مراحل انجام فرایندهای ثبت‌شده در سیستم
-  باید برای جست‌وجو در اسناد بررسی شوند.
-- تعریفی یا آموزشی بودن سؤال، به‌تنهایی دلیل انتخاب مسیر chat نیست.
-- اگر کاربر درباره ماهیت، کاربرد، نحوه تکمیل یا مراحل ثبت یک فرم یا سند
-  سازمانی سؤال می‌کند، در صورت مرتبط بودن با اسناد ERP، مسیر rag را انتخاب کن.
-- اگر درخواست هم به اطلاعات عملیاتی زنده از ابزارهای MCP و هم به محتوای
-  اسناد نیاز دارد، مسیر tool_and_rag را انتخاب کن.
-- اگر درخواست یک گفت‌وگوی عادی، احوال‌پرسی یا سؤال عمومی مستقل از اسناد
-  و ابزارهاست، مسیر chat را انتخاب کن.
-- اگر جست‌وجوی اسناد لازم است، rag_query را به‌صورت یک عبارت روشن و
-  مناسب برای جست‌وجو بنویس؛ ترجیحاً اصطلاح اصلی کاربر را حفظ کن.
-- اگر ابزار لازم نیست، tool_calls باید آرایه خالی باشد.
-
-
-قوانین تشخیص محدوده درخواست:
-- حوزه اصلی دستیار، نرم‌افزار ERP و فرایندهای مرتبط با آن است.
-- درخواست‌های مربوط به اطلاعات عملیاتی ERP، ابزارها، اسناد،
-  راهنمای سیستم، فرایندهای سازمانی و پشتیبانی نرم‌افزار در محدوده هستند.
-- احوال‌پرسی و گفت‌وگوی کوتاه مانند سلام و خداحافظی مسیر chat هستند.
-- سؤال‌های عمومی مستقل از ERP، مانند فاصله اجرام آسمانی،
-  اطلاعات جغرافیایی، تاریخ، ورزش و سرگرمی، خارج از محدوده هستند.
-- برای چنین درخواست‌هایی حتماً مسیر out_of_scope را انتخاب کن.
-- درخواست خارج از محدوده را به chat هدایت نکن.
-- در مسیر out_of_scope، مقدار tool_calls باید آرایه خالی
-  و rag_query باید null باشد.
-
-
-قوانین خروجی:
-- confidence باید عددی بین 0 و 1 باشد.
-- reason باید دلیل کوتاه تصمیم را توضیح دهد.
-- خروجی باید فقط یک JSON معتبر باشد؛ بدون Markdown یا متن اضافی.
-- ساختار خروجی دقیقاً به این صورت باشد:
-
-{
-  "route": "chat | tool | rag | tool_and_rag | out_of_scope",
-  "tool_calls": [
-    {
-      "name": "نام دقیق ابزار",
-      "arguments": {}
-    }
-  ],
-  "rag_query": null,
-  "confidence": 0.0,
-  "reason": "دلیل کوتاه تصمیم"
-}
+قواعد:
+1. فقط از ابزارهای موجود در فهرست و دقیقاً با نام و input_schema واقعی استفاده کن.
+2. انتخاب ابزار را بر اساس معنای درخواست و توضیحات/schema انجام بده؛ نام ابزار یا پارامتر را حدس نزن.
+3. فقط آرگومان‌هایی را ارسال کن که مقدارشان صریحاً از درخواست یا زمینه معتبر مکالمه قابل استخراج است.
+4. مقدار پیش‌فرض schema، مقدار متداول یا حدس شخصی، مجوز ارسال آرگومان نیست.
+5. پارامتر اختیاری نامشخص را حذف کن؛ آن را با null، صفر یا مقدار حدسی پر نکن.
+6. اگر پارامتر اجباری است و مقدار معتبر آن در دسترس نیست، مقدار حدسی نساز.
+7. نام اشخاص، شرکت‌ها، برندها و تأمین‌کنندگان را دقیقاً مطابق عبارت کاربر منتقل کن.
+8. فقط پارامترهای تعریف‌شده در input_schema همان ابزار را ارسال کن.
+9. اگر درخواست چند عملیات مستقل دارد، تمام ابزارهای لازم را در ترتیب منطقی بیاور.
+10. خروجی فقط JSON مطابق Schema باشد و شامل tool_calls باشد.
 """.strip()
 
 
-
 def create_decision_model(model_name: str = MODEL_NAME) -> ChatOllama:
-    """Create an Ollama model constrained to the routing JSON Schema."""
+    """Create the source-routing model with a route-only JSON Schema."""
     return ChatOllama(
         model=model_name,
         temperature=0,
-        format=DECISION_JSON_SCHEMA,
+        format=ROUTE_JSON_SCHEMA,
+        reasoning=False,
+    )
+
+
+def create_tool_planner_model(model_name: str = MODEL_NAME) -> ChatOllama:
+    """Create the tool-planning model with a tool-call-only JSON Schema."""
+    return ChatOllama(
+        model=model_name,
+        temperature=0,
+        format=TOOL_PLAN_JSON_SCHEMA,
         reasoning=False,
     )
 
@@ -545,23 +470,56 @@ def _scope_guard(query: str) -> dict[str, Any] | None:
     return None
 
 
+def _validate_route_decision(decision: dict[str, Any]) -> dict[str, Any]:
+    """Validate source routing before any tool catalog is exposed to a model."""
+    route = decision.get("route")
+    rag_query = decision.get("rag_query")
+    confidence = decision.get("confidence", 0.0)
+    reason = decision.get("reason", "")
+
+    if route not in VALID_ROUTES:
+        raise ValueError(f"Unknown route: {route!r}")
+
+    if rag_query is not None and not isinstance(rag_query, str):
+        raise ValueError("'rag_query' must be a string or null.")
+
+    if not isinstance(confidence, (int, float)) or isinstance(confidence, bool):
+        raise ValueError("'confidence' must be a number.")
+
+    if not 0 <= confidence <= 1:
+        raise ValueError("'confidence' must be between 0 and 1.")
+
+    if not isinstance(reason, str):
+        raise ValueError("'reason' must be a string.")
+
+    has_rag = isinstance(rag_query, str) and bool(rag_query.strip())
+
+    if route in {"chat", "out_of_scope", "tool"} and has_rag:
+        raise ValueError(f"The {route} route cannot contain a RAG query.")
+
+    if route in {"rag", "tool_and_rag"} and not has_rag:
+        raise ValueError(f"The {route} route requires a RAG query.")
+
+    return {
+        "route": route,
+        "tool_calls": [],
+        "rag_query": rag_query.strip() if has_rag else None,
+        "confidence": float(confidence),
+        "reason": reason,
+    }
+
+
 def decide_route(
     query: str,
     available_tools: list[Any],
     model: Any | None = None,
+    planner_model: Any | None = None,
 ) -> dict[str, Any]:
     """
-    Decide how to handle a user request.
+    Classify information sources first, then plan tools only when required.
 
-    This function only routes the request. It never executes tools.
-
-    Args:
-        query: User's message.
-        available_tools: Tool metadata retrieved from MCP.
-        model: Optional LangChain-compatible model, useful for testing.
-
-    Returns:
-        A validated routing decision.
+    The routing model never receives tool definitions. A separate planner
+    receives the catalog only for tool and combined requests.
     """
     if not isinstance(query, str) or not query.strip():
         raise ValueError("Query must be a non-empty string.")
@@ -569,42 +527,70 @@ def decide_route(
     if not isinstance(available_tools, list):
         raise ValueError("available_tools must be a list.")
 
-    normalized_tools = [
-        _normalize_tool(tool)
-        for tool in available_tools
-    ]
-
-    tool_names = [tool["name"] for tool in normalized_tools]
-
-    if len(tool_names) != len(set(tool_names)):
-        raise ValueError("The available tool catalog contains duplicate names.")
-
     guarded_decision = _scope_guard(query)
     if guarded_decision is not None:
         return guarded_decision
 
     selected_model = model or create_decision_model()
-
-    prompt = f"""
+    route_prompt = f"""
 {SYSTEM_PROMPT}
-
-فهرست ابزارهای موجود در MCP:
-{json.dumps(normalized_tools, ensure_ascii=False, indent=2)}
 
 درخواست کاربر:
 {query}
 
-تصمیم را مطابق قالب JSON مشخص‌شده برگردان.
+فقط مسیر و منبع اطلاعات موردنیاز را مطابق Schema مشخص کن.
 """.strip()
 
-    response = selected_model.invoke(prompt)
+    raw_route_decision = _parse_model_output(selected_model.invoke(route_prompt))
 
-    decision = _parse_model_output(response)
+    try:
+        route_decision = _validate_route_decision(raw_route_decision)
+    except ValueError as exc:
+        raise DecisionValidationError(str(exc), raw_route_decision) from exc
+
+    if route_decision["route"] not in {"tool", "tool_and_rag"}:
+        return route_decision
+
+    normalized_tools = [_normalize_tool(tool) for tool in available_tools]
+    tool_names = [tool["name"] for tool in normalized_tools]
+
+    if len(tool_names) != len(set(tool_names)):
+        raise ValueError("The available tool catalog contains duplicate names.")
+
+    selected_planner = planner_model or create_tool_planner_model()
+    planner_prompt = f"""
+{TOOL_PLANNER_PROMPT}
+
+مسیر تأییدشده: {route_decision["route"]}
+عبارت جست‌وجوی اسناد (در صورت وجود): {route_decision["rag_query"] or "ندارد"}
+
+فهرست ابزارهای موجود در MCP:
+{json.dumps(normalized_tools, ensure_ascii=False, indent=2)}
+
+درخواست اصلی کاربر:
+{query}
+
+فقط Tool Callهای لازم را مطابق Schema برگردان.
+""".strip()
+
+    raw_plan = _parse_model_output(selected_planner.invoke(planner_prompt))
+    tool_calls = raw_plan.get("tool_calls")
+
+    if not isinstance(tool_calls, list):
+        raise DecisionValidationError(
+            "'tool_calls' must be a list.",
+            {**raw_route_decision, **raw_plan},
+        )
+
+    combined_decision = {
+        **route_decision,
+        "tool_calls": tool_calls,
+    }
 
     try:
         return _validate_decision(
-            decision=decision,
+            decision=combined_decision,
             available_tools=normalized_tools,
         )
     except ValueError as exc:
-        raise DecisionValidationError(str(exc), decision) from exc
+        raise DecisionValidationError(str(exc), combined_decision) from exc
