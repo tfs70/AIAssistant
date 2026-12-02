@@ -179,6 +179,10 @@ def test_router_prompt_does_not_receive_tool_catalog():
     assert "GetActualPurchases" not in route_prompt
     assert "GetActualPurchases" in planner_prompt
     assert "vendorNames" in planner_prompt
+    assert "وجود هم‌زمان کلمات عملیاتی و مستنداتی کافی نیست" in route_prompt
+    assert "فقط وقتی مجاز است" in route_prompt
+    assert "هرگز برای RAG ابزار نساز" in planner_prompt
+    assert "search_wiki" in planner_prompt
 
 
 def test_planner_does_not_accept_unknown_tool():
