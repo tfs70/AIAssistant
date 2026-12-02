@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from module.decision_module import create_decision_model, decide_route
+from module.decision_module import DecisionValidationError, create_decision_model, decide_route
 from module.mcp_module import close_mcp, connect_mcp
 from module.tool_module import get_available_tools
 
@@ -96,6 +96,8 @@ async def run(model_name: str) -> dict[str, Any]:
             started = time.perf_counter()
             error = None
             decision: dict[str, Any] = {}
+            raw_route = None
+            error_category = None
 
             try:
                 decision = decide_route(
@@ -107,11 +109,18 @@ async def run(model_name: str) -> dict[str, Any]:
             except Exception as exc:
                 passed = False
                 error = repr(exc)
+                if isinstance(exc, DecisionValidationError):
+                    raw_route = exc.raw_decision.get("route")
+                    error_category = "tool_selection_or_argument_validation" if raw_route in {"tool", "tool_and_rag"} else "decision_validation"
+                else:
+                    error_category = "model_or_json_error"
 
             results.append({
                 "id": case["id"],
                 "expected_path": case["expected_path"],
-                "actual_route": decision.get("route"),
+                "actual_route": decision.get("route") or raw_route,
+                "raw_route": decision.get("route") or raw_route,
+                "error_category": error_category,
                 "passed": passed,
                 "latency_seconds": round(time.perf_counter() - started, 4),
                 "error": error,
@@ -126,6 +135,15 @@ async def run(model_name: str) -> dict[str, Any]:
         ]
         latencies = [item["latency_seconds"] for item in scored]
 
+        error_counts = {
+            category: sum(item.get("error_category") == category for item in scored)
+            for category in ("tool_selection_or_argument_validation", "decision_validation", "model_or_json_error")
+        }
+        route_mismatches = sum(
+            item.get("raw_route") is not None
+            and item.get("raw_route") != CURRENT_ROUTE_BY_EXPECTED_PATH.get(item["expected_path"])
+            for item in scored
+        )
         summary = {
             "model": model_name,
             "dataset": str(DATASET_PATH.relative_to(ROOT)),
@@ -133,6 +151,8 @@ async def run(model_name: str) -> dict[str, Any]:
             "scored_cases": len(scored),
             "passed": passed_count,
             "failed": len(scored) - passed_count,
+            "route_mismatches": route_mismatches,
+            "error_counts": error_counts,
             "accuracy": round(passed_count / len(scored), 4) if scored else None,
             "not_supported_by_current_router": unsupported,
             "average_latency_seconds": (
