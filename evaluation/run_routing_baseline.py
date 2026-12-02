@@ -1,0 +1,178 @@
+import argparse
+import asyncio
+import json
+import os
+import time
+from pathlib import Path
+from typing import Any
+
+from langchain_ollama import ChatOllama
+
+from module.decision_module import decide_route
+from module.mcp_module import close_mcp, connect_mcp
+from module.tool_module import get_available_tools
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DATASET_PATH = ROOT / "evaluation" / "datasets" / "distribution_v1.jsonl"
+
+CURRENT_ROUTE_BY_EXPECTED_PATH = {
+    "erp_operation": "tool",
+    "knowledge_retrieval": "rag",
+    "combined": "tool_and_rag",
+    "greeting": "chat",
+    "reject": "out_of_scope",
+}
+
+NOT_IMPLEMENTED_PATHS = {
+    "conversation_retrieval",
+    "user_memory",
+    "clarification",
+}
+
+
+def load_dataset() -> list[dict[str, Any]]:
+    with DATASET_PATH.open("r", encoding="utf-8") as file:
+        return [json.loads(line) for line in file if line.strip()]
+
+
+def evaluate_route(
+    result: dict[str, Any],
+    expected_path: str,
+) -> bool | None:
+    expected_route = CURRENT_ROUTE_BY_EXPECTED_PATH.get(expected_path)
+
+    if expected_route is None:
+        return None
+
+    actual_route = result.get("route")
+    tool_calls = result.get("tool_calls", [])
+
+    if actual_route != expected_route:
+        return False
+
+    if expected_route in {"chat", "out_of_scope", "rag"}:
+        if tool_calls:
+            return False
+
+    if expected_route == "rag" and not result.get("rag_query"):
+        return False
+
+    if expected_route == "out_of_scope" and result.get("rag_query") is not None:
+        return False
+
+    if expected_route == "tool" and not tool_calls:
+        return False
+
+    if expected_route == "tool_and_rag":
+        if not tool_calls or not result.get("rag_query"):
+            return False
+
+    return True
+
+
+async def run(model_name: str) -> dict[str, Any]:
+    dataset = load_dataset()
+    model = ChatOllama(
+        model=model_name,
+        temperature=0,
+        format="json",
+        reasoning=False,
+    )
+
+    http_client = None
+    stream_context = None
+    session = None
+    results: list[dict[str, Any]] = []
+
+    try:
+        http_client, stream_context, session = await connect_mcp()
+        tools = await get_available_tools(session=session)
+
+        if not tools:
+            raise RuntimeError("MCP returned an empty tool catalog.")
+
+        for case in dataset:
+            started = time.perf_counter()
+            error = None
+            decision: dict[str, Any] = {}
+
+            try:
+                decision = decide_route(
+                    query=case["query"],
+                    available_tools=tools,
+                    model=model,
+                )
+                passed = evaluate_route(decision, case["expected_path"])
+            except Exception as exc:
+                passed = False
+                error = repr(exc)
+
+            results.append({
+                "id": case["id"],
+                "expected_path": case["expected_path"],
+                "actual_route": decision.get("route"),
+                "passed": passed,
+                "latency_seconds": round(time.perf_counter() - started, 4),
+                "error": error,
+            })
+
+        scored = [item for item in results if item["passed"] is not None]
+        passed_count = sum(item["passed"] is True for item in scored)
+        unsupported = [
+            item["id"]
+            for item in results
+            if item["passed"] is None
+        ]
+        latencies = [item["latency_seconds"] for item in scored]
+
+        summary = {
+            "model": model_name,
+            "dataset": str(DATASET_PATH.relative_to(ROOT)),
+            "total_cases": len(dataset),
+            "scored_cases": len(scored),
+            "passed": passed_count,
+            "failed": len(scored) - passed_count,
+            "accuracy": round(passed_count / len(scored), 4) if scored else None,
+            "not_supported_by_current_router": unsupported,
+            "average_latency_seconds": (
+                round(sum(latencies) / len(latencies), 4)
+                if latencies else None
+            ),
+            "results": results,
+        }
+        return summary
+
+    finally:
+        if http_client is not None and stream_context is not None and session is not None:
+            await close_mcp(http_client, stream_context, session)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Run the current ERP routing baseline against the versioned dataset."
+    )
+    parser.add_argument(
+        "--model",
+        default=os.getenv("DECISION_MODEL", "qwen3.5:4b"),
+        help="Ollama decision model name.",
+    )
+    parser.add_argument(
+        "--output",
+        help="Optional JSON output path. No result file is written by default.",
+    )
+    args = parser.parse_args()
+
+    summary = asyncio.run(run(args.model))
+    rendered = json.dumps(summary, ensure_ascii=False, indent=2)
+
+    print(rendered)
+
+    if args.output:
+        output_path = Path(args.output)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(rendered + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
