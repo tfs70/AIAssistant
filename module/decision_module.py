@@ -19,6 +19,41 @@ VALID_ROUTES: Final[set[str]] = {
     "out_of_scope",
 }
 
+# Ollama receives this JSON Schema directly, so valid JSON must also match
+# the routing contract expected by _validate_decision.
+DECISION_JSON_SCHEMA: Final[dict[str, Any]] = {
+    "type": "object",
+    "properties": {
+        "route": {
+            "type": "string",
+            "enum": sorted(VALID_ROUTES),
+        },
+        "tool_calls": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string"},
+                    "arguments": {"type": "object"},
+                },
+                "required": ["name", "arguments"],
+                "additionalProperties": False,
+            },
+        },
+        "rag_query": {"type": ["string", "null"]},
+        "confidence": {"type": "number"},
+        "reason": {"type": "string"},
+    },
+    "required": [
+        "route",
+        "tool_calls",
+        "rag_query",
+        "confidence",
+        "reason",
+    ],
+    "additionalProperties": False,
+}
+
 SYSTEM_PROMPT: Final[str] = """
 تو ماژول تصمیم‌گیری یک دستیار هوشمند هستی.
 
@@ -149,6 +184,16 @@ SYSTEM_PROMPT: Final[str] = """
 }
 """.strip()
 
+
+
+def create_decision_model(model_name: str = MODEL_NAME) -> ChatOllama:
+    """Create an Ollama model constrained to the routing JSON Schema."""
+    return ChatOllama(
+        model=model_name,
+        temperature=0,
+        format=DECISION_JSON_SCHEMA,
+        reasoning=False,
+    )
 
 
 def _tool_value(tool: Any, key: str, default: Any = None) -> Any:
@@ -484,12 +529,7 @@ def decide_route(
     if len(tool_names) != len(set(tool_names)):
         raise ValueError("The available tool catalog contains duplicate names.")
 
-    selected_model = model or ChatOllama(
-                        model=MODEL_NAME,
-                        temperature=0,
-                        format="json",
-                        reasoning=False,
-                     )
+    selected_model = model or create_decision_model()
 
     prompt = f"""
 {SYSTEM_PROMPT}
@@ -504,12 +544,6 @@ def decide_route(
 """.strip()
 
     response = selected_model.invoke(prompt)
-
-    print("\n===== DECISION MODEL DEBUG =====")
-    print(f"Model: {MODEL_NAME}")
-    print(f"Response type: {type(response).__name__}")
-    print(f"Response repr: {response!r}")
-    print("===== END DEBUG =====\n")
 
     decision = _parse_model_output(response)
 
