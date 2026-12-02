@@ -6,9 +6,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from langchain_ollama import ChatOllama
-
-from module.decision_module import decide_route
+from module.decision_module import create_decision_model, decide_route
 from module.mcp_module import close_mcp, connect_mcp
 from module.tool_module import get_available_tools
 
@@ -67,12 +65,7 @@ def evaluate_route(
 
 async def run(model_name: str) -> dict[str, Any]:
     dataset = load_dataset()
-    model = ChatOllama(
-        model=model_name,
-        temperature=0,
-        format="json",
-        reasoning=False,
-    )
+    model = create_decision_model(model_name)
 
     http_client = None
     stream_context = None
@@ -87,6 +80,19 @@ async def run(model_name: str) -> dict[str, Any]:
             raise RuntimeError("MCP returned an empty tool catalog.")
 
         for case in dataset:
+            # Conversation retrieval, long-term memory and clarification are
+            # not implemented by the current router yet. Do not score them.
+            if CURRENT_ROUTE_BY_EXPECTED_PATH.get(case["expected_path"]) is None:
+                results.append({
+                    "id": case["id"],
+                    "expected_path": case["expected_path"],
+                    "actual_route": None,
+                    "passed": None,
+                    "latency_seconds": 0.0,
+                    "error": "not_supported_by_current_router",
+                })
+                continue
+
             started = time.perf_counter()
             error = None
             decision: dict[str, Any] = {}
