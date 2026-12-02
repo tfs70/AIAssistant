@@ -521,7 +521,7 @@ _ERP_TERMS: Final[tuple[str, ...]] = (
 
 def _scope_guard(query: str) -> dict[str, Any] | None:
     """Handle unambiguous greetings and clearly non-ERP requests in Python."""
-    normalized = re.sub(r"\\s+", " ", query.strip().lower())
+    normalized = re.sub(r"\s+", " ", query.strip().lower())
 
     if any(re.fullmatch(pattern, normalized) for pattern in _GREETING_PATTERNS):
         return {
