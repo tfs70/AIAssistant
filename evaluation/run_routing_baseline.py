@@ -24,12 +24,6 @@ CURRENT_ROUTE_BY_EXPECTED_PATH = {
     "reject": "out_of_scope",
 }
 
-NOT_IMPLEMENTED_PATHS = {
-    "conversation_retrieval",
-    "user_memory",
-    "clarification",
-}
-
 
 def load_dataset() -> list[dict[str, Any]]:
     with DATASET_PATH.open("r", encoding="utf-8") as file:
