@@ -17,7 +17,7 @@ from module.tool_module import get_available_tools
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DATASET_PATH = ROOT / "evaluation" / "datasets" / "distribution_v1.jsonl"
+DATASET_PATH = ROOT / "evaluation" / "datasets" / "distribution_v2.jsonl"
 
 CURRENT_ROUTE_BY_EXPECTED_PATH = {
     "erp_operation": "tool",
