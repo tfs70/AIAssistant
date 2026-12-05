@@ -8,7 +8,7 @@ DATASET_PATH = (
     Path(__file__).resolve().parents[1]
     / "evaluation"
     / "datasets"
-    / "distribution_v1.jsonl"
+    / "distribution_v2.jsonl"
 )
 
 VALID_SCOPES = {"in_scope", "out_of_scope"}
@@ -73,3 +73,20 @@ def test_dataset_values_follow_the_contract(
         assert case["clarification"] in VALID_CLARIFICATION
         assert isinstance(case["expected_sources"], list)
         assert isinstance(case["query"], str) and case["query"].strip()
+
+
+def test_sales_and_purchase_analytics_scenarios_are_covered(
+    dataset: list[dict],
+) -> None:
+    cases_by_id = {case["id"]: case for case in dataset}
+
+    expected_capabilities = {
+        **{f"DIST-{number:03d}": "sales" for number in (31, 32, 33, 34, 40, 41)},
+        **{f"DIST-{number:03d}": "purchase" for number in (35, 36, 37, 38, 39, 42)},
+    }
+
+    for case_id, capability in expected_capabilities.items():
+        assert case_id in cases_by_id
+        assert cases_by_id[case_id]["expected_path"] == "erp_operation"
+        assert cases_by_id[case_id]["expected_capability"] == capability
+        assert cases_by_id[case_id]["expected_sources"] == ["erp"]
