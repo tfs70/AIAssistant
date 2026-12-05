@@ -2,17 +2,23 @@
 
 Status: In progress  
 Branch: `architecture/phase-0`  
-Dataset: `evaluation/datasets/distribution_v1.jsonl`
+Current Dataset: `evaluation/datasets/distribution_v2.jsonl`  
+Previous Dataset: `evaluation/datasets/distribution_v1.jsonl` (preserved)
 
 ## هدف
 
 پیش از بازطراحی Runtime، رفتار فعلی را با مجموعه‌ای نسخه‌بندی‌شده از درخواست‌های واقعی و مرزی اندازه‌گیری می‌کنیم. این فاز منطق اجرایی ERP را تغییر نمی‌دهد.
 
-## محدوده Dataset نسخه 1
+## محدوده Dataset نسخه 2
 
-Dataset فعلی یک مجموعه شروع و قابل بازبینی است؛ هنوز معیار نهایی پذیرش محصول نیست. موارد زیر را پوشش می‌دهد:
+نسخه 2 تمام سناریوهای نسخه 1 را حفظ می‌کند و سناریوهای تحلیلی Sales و Purchase را اضافه می‌کند:
 
 - عملیات Sales و Purchase
+- پنج بازاریاب برتر و رتبه‌بندی بازاریاب‌ها بر اساس مبلغ فروش یا تعداد فاکتور
+- پرفروش‌ترین کالاها بر اساس تعداد یا مبلغ فروش
+- کالاهای دارای بیشترین مقدار یا مبلغ خرید
+- سهم تأمین‌کنندگان مشخص از مبلغ کل خرید
+- سناریوهای رتبه‌بندی و مقایسه با بازه زمانی مشخص
 - راهنمای ERP و سؤال درباره فرم‌ها از طریق اسناد شرکت
 - جست‌وجو در مکالمات قبلی
 - بازیابی Long-term Memory
@@ -20,6 +26,8 @@ Dataset فعلی یک مجموعه شروع و قابل بازبینی است؛ 
 - درخواست ناقص و نیازمند Clarification
 - احوال‌پرسی کوتاه
 - درخواست خارج از حوزه مجاز
+
+در سناریوهای سهم تأمین‌کنندگان، نام تأمین‌کننده‌ها در متن سؤال مشخص شده است تا Planner مجبور به حدس‌زدن مقدار پارامتر اجباری `vendorNames` نشود.
 
 ### قرارداد هر رکورد
 
@@ -72,7 +80,7 @@ Dataset فعلی یک مجموعه شروع و قابل بازبینی است؛ 
 
 مدل تصمیم‌گیری فعلی در تست‌های موجود از `qwen3.5:4b` استفاده می‌کند و کاتالوگ ابزار را از MCP دریافت می‌کند. تست `test/test_tool_selection_benchmark.py` یک Benchmark زنده موجود است، اما Dataset و معیارهای آن با معماری هدف جدید یکسان نیستند؛ بنابراین فعلاً به‌عنوان نقطه شروع/مرجع نگه داشته می‌شود و نباید نتیجه آن را معادل ارزیابی کامل محصول دانست.
 
-Baseline عددی هنوز ثبت نشده است. برای ثبت آن باید Dataset بازبینی شود و سپس اجرای واقعی با نسخه دقیق مدل، Prompt، Tool Catalog و تنظیمات ثبت گردد. هیچ نتیجه‌ای تا زمان اجرای واقعی گزارش نمی‌شود.
+Baseline عددی نسخه 2 هنوز اجرا نشده است. برای ثبت آن باید اجرای واقعی با نسخه دقیق مدل، Prompt، Tool Catalog و تنظیمات ثبت گردد. هیچ نتیجه‌ای تا زمان اجرای واقعی گزارش نمی‌شود.
 
 ## ایمنی تست‌ها
 
@@ -92,7 +100,7 @@ Baseline عددی هنوز ثبت نشده است. برای ثبت آن باید
 
 ## اجرای Baseline مسیریابی
 
-Runner اولیه به Dataset نسخه‌بندی‌شده متصل شده است:
+Runner به Dataset نسخه 2 متصل شده است:
 
 ```powershell
 python -m evaluation.run_routing_baseline
@@ -105,10 +113,10 @@ $env:DECISION_MODEL = "qwen3.5:4b"
 python -m evaluation.run_routing_baseline
 ```
 
-ذخیره خروجی:
+ذخیره خروجی نسخه 2:
 
 ```powershell
-python -m evaluation.run_routing_baseline --output evaluation/results/baseline.json
+python -m evaluation.run_routing_baseline --output evaluation/results/baseline_v5.json
 ```
 
 این Runner به Ollama و ERP MCP در دسترس نیاز دارد و باید به‌صورت Live و آگاهانه اجرا شود؛ در تست‌های Unit پیش‌فرض اجرا نمی‌شود.
@@ -116,4 +124,3 @@ python -m evaluation.run_routing_baseline --output evaluation/results/baseline.j
 در این مرحله فقط مسیرهایی که Router فعلی می‌تواند نمایش دهد امتیازدهی می‌شوند: ERP Tool، RAG، ترکیبی، Greeting و Out-of-Scope. کیس‌های Conversation Retrieval، User Memory و Clarification در گزارش به‌عنوان قابلیت‌های پشتیبانی‌نشده در Router فعلی ثبت می‌شوند و از مخرج Accuracy حذف می‌شوند؛ حذف آن‌ها از Dataset مجاز نیست.
 
 این Runner فعلاً ارزیابی کامل Capability، Tool selection، آرگومان‌ها، کیفیت Retrieval یا صحت پاسخ را انجام نمی‌دهد. این موارد باید در گام‌های بعدی Evaluation اضافه شوند. خروجی هر اجرا باید همراه با نسخه Dataset، مدل، Prompt و Tool Catalog نگهداری شود.
-
