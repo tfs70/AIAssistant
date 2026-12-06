@@ -2,14 +2,14 @@
 
 Status: In progress  
 Branch: `architecture/phase-0`  
-Current Dataset: `evaluation/datasets/distribution_v2.jsonl`  
-Previous Dataset: `evaluation/datasets/distribution_v1.jsonl` (preserved)
+Current Dataset: `evaluation/datasets/distribution_v3.jsonl`  
+Previous Datasets: `evaluation/datasets/distribution_v1.jsonl` and `distribution_v2.jsonl` (preserved)
 
 ## هدف
 
 پیش از بازطراحی Runtime، رفتار فعلی را با مجموعه‌ای نسخه‌بندی‌شده از درخواست‌های واقعی و مرزی اندازه‌گیری می‌کنیم. این فاز منطق اجرایی ERP را تغییر نمی‌دهد.
 
-## محدوده Dataset نسخه 2
+## محدوده Dataset نسخه 3
 
 نسخه 2 تمام سناریوهای نسخه 1 را حفظ می‌کند و سناریوهای تحلیلی Sales و Purchase را اضافه می‌کند:
 
@@ -100,7 +100,7 @@ Baseline عددی نسخه 2 هنوز اجرا نشده است. برای ثبت 
 
 ## اجرای Baseline مسیریابی
 
-Runner به Dataset نسخه 2 متصل شده است:
+Runner به Dataset نسخه 3 متصل شده است:
 
 ```powershell
 python -m evaluation.run_routing_baseline
@@ -113,14 +113,28 @@ $env:DECISION_MODEL = "qwen3.5:4b"
 python -m evaluation.run_routing_baseline
 ```
 
-ذخیره خروجی نسخه 2:
+ذخیره خروجی نسخه 3:
 
 ```powershell
-python -m evaluation.run_routing_baseline --output evaluation/results/baseline_v5.json
+python -m evaluation.run_routing_baseline --output evaluation/results/baseline_v7.json
 ```
 
 این Runner به Ollama و ERP MCP در دسترس نیاز دارد و باید به‌صورت Live و آگاهانه اجرا شود؛ در تست‌های Unit پیش‌فرض اجرا نمی‌شود.
 
 در این مرحله فقط مسیرهایی که Router فعلی می‌تواند نمایش دهد امتیازدهی می‌شوند: ERP Tool، RAG، ترکیبی، Greeting و Out-of-Scope. کیس‌های Conversation Retrieval، User Memory و Clarification در گزارش به‌عنوان قابلیت‌های پشتیبانی‌نشده در Router فعلی ثبت می‌شوند و از مخرج Accuracy حذف می‌شوند؛ حذف آن‌ها از Dataset مجاز نیست.
 
-این Runner فعلاً ارزیابی کامل Capability، Tool selection، آرگومان‌ها، کیفیت Retrieval یا صحت پاسخ را انجام نمی‌دهد. این موارد باید در گام‌های بعدی Evaluation اضافه شوند. خروجی هر اجرا باید همراه با نسخه Dataset، مدل، Prompt و Tool Catalog نگهداری شود.
+در نسخه 3، برای کیس‌هایی که `expected_tool_calls` دارند، نام و ترتیب ابزارها و مقادیر صریحاً مورد انتظار آرگومان‌ها نیز بررسی می‌شود. گزارش، Tool Selection Accuracy را جدا از Accuracy مسیر نشان می‌دهد. این سنجش هنوز ارزیابی کامل همه ابزارها، تمام آرگومان‌های ممکن، کیفیت Retrieval یا صحت پاسخ نیست؛ برای گسترش پوشش باید به‌تدریج برای سایر کیس‌ها نیز انتظار ابزار و آرگومان تعریف شود. خروجی هر اجرا باید همراه با نسخه Dataset، مدل، Prompt و Tool Catalog نگهداری شود.
+
+
+## تغییرات Dataset نسخه 3
+
+نسخه 3، نسخه 2 را بدون تغییر حفظ می‌کند و برای چهار سناریوی حساس، انتظار صریح Tool Call اضافه می‌کند:
+
+| Case | ابزار مورد انتظار | کنترل تکمیلی |
+|---|---|---|
+| DIST-004 | `get_top_marketers` | `rankBy=Target` |
+| DIST-007 | `get_vendors_with_highest_delivery_delay` | انتخاب ابزار تأخیر تحویل |
+| DIST-008 | `get_vendor_purchase_share` | `vendorNames=["پارس"]` |
+| DIST-037 | `get_vendor_purchase_share` | انتقال دقیق نام دو تأمین‌کننده |
+
+در ارزیابی ابزار، تعداد Tool Callها، ترتیب، نام ابزار و آرگومان‌های صریحاً تعریف‌شده بررسی می‌شوند. آرگومان‌های پیش‌فرضی که در Dataset تصریح نشده‌اند، مقایسه نمی‌شوند. این کار از تحمیل غیرضروری آرگومان‌های اختیاری جلوگیری می‌کند.
