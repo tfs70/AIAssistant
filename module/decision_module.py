@@ -587,24 +587,55 @@ def decide_route(
 فقط Tool Callهای لازم را مطابق Schema برگردان.
 """.strip()
 
-    raw_plan = _parse_model_output(selected_planner.invoke(planner_prompt))
-    tool_calls = raw_plan.get("tool_calls")
+    # Give the planner one bounded correction attempt when its first plan
+    # violates the live MCP catalog or an argument schema. Validation remains
+    # authoritative; the retry never executes a tool or relaxes any constraint.
+    raw_plan: dict[str, Any] = {}
+    last_error: ValueError | None = None
 
-    if not isinstance(tool_calls, list):
-        raise DecisionValidationError(
-            "'tool_calls' must be a list.",
-            {**raw_route_decision, **raw_plan},
+    for attempt in range(2):
+        current_prompt = planner_prompt
+
+        if attempt == 1:
+            current_prompt = f"""
+{planner_prompt}
+
+اصلاح خروجی قبلی:
+خروجی قبلی با Schema واقعی ابزارها اعتبارسنجی نشد.
+خطای دقیق اعتبارسنجی:
+{last_error}
+
+خروجی قبلی:
+{json.dumps(raw_plan, ensure_ascii=False, indent=2)}
+
+فقط خروجی را اصلاح کن. نام ابزار و نام پارامتر را فقط از کاتالوگ بردار.
+اگر مقدار یک پارامتر اجباری از درخواست یا زمینه معتبر قابل استخراج نیست،
+آن را حدس نزن و مقدار ساختگی تولید نکن.
+""".strip()
+
+        raw_plan = _parse_model_output(
+            selected_planner.invoke(current_prompt)
         )
+        tool_calls = raw_plan.get("tool_calls")
 
-    combined_decision = {
-        **route_decision,
-        "tool_calls": tool_calls,
-    }
+        if not isinstance(tool_calls, list):
+            last_error = ValueError("'tool_calls' must be a list.")
+            continue
 
-    try:
-        return _validate_decision(
-            decision=combined_decision,
-            available_tools=normalized_tools,
-        )
-    except ValueError as exc:
-        raise DecisionValidationError(str(exc), combined_decision) from exc
+        combined_decision = {
+            **route_decision,
+            "tool_calls": tool_calls,
+        }
+
+        try:
+            return _validate_decision(
+                decision=combined_decision,
+                available_tools=normalized_tools,
+            )
+        except ValueError as exc:
+            last_error = exc
+
+    raise DecisionValidationError(
+        str(last_error),
+        {**route_decision, **raw_plan},
+    ) from last_error
