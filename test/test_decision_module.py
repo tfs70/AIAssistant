@@ -33,6 +33,34 @@ TOOLS = [
             "required": [],
         },
     },
+    ,
+    {
+        "name": "get_top_marketers",
+        "description": "Returns ranked marketer people. Use rankBy='Target' for target performance questions. Never returns suppliers.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"topCount": {"type": "integer"}, "rankBy": {"type": "string"}},
+            "required": [],
+        },
+    },
+    {
+        "name": "get_vendors_with_highest_delivery_delay",
+        "description": "Returns suppliers ranked by delivery delay days. Not a purchase-share report.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"topCount": {"type": "integer"}},
+            "required": [],
+        },
+    },
+    {
+        "name": "get_vendor_purchase_share",
+        "description": "Returns purchase share for specifically named suppliers only.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"vendorNames": {"type": "array", "items": {"type": "string"}}},
+            "required": ["vendorNames"],
+        },
+    }
 ]
 
 
@@ -300,3 +328,81 @@ def test_planner_retries_invalid_argument_name_with_schema_feedback():
     assert result["tool_calls"][0]["arguments"] == {"topCount": 5}
     assert planner.invoke.call_count == 2
     assert "Unknown arguments" in planner.invoke.call_args_list[1].args[0]
+
+
+
+def test_marketer_target_question_uses_marketer_ranking_tool():
+    router = make_model_response({
+        "route": "tool",
+        "rag_query": None,
+        "confidence": 0.95,
+        "reason": "عملکرد بازاریاب نسبت به هدف",
+    })
+    planner = make_model_response({
+        "tool_calls": [{
+            "name": "get_top_marketers",
+            "arguments": {"rankBy": "Target"},
+        }],
+    })
+
+    result = decide_route(
+        "فروش کدام ویزیتورها از هدفشان کمتر بوده؟",
+        TOOLS,
+        model=router,
+        planner_model=planner,
+    )
+
+    assert result["tool_calls"] == [{
+        "name": "get_top_marketers",
+        "arguments": {"rankBy": "Target"},
+    }]
+    assert "Returns ranked marketer people" in planner.invoke.call_args.args[0]
+
+
+def test_supplier_delivery_delay_uses_delivery_delay_tool():
+    router = make_model_response({
+        "route": "tool",
+        "rag_query": None,
+        "confidence": 0.95,
+        "reason": "گزارش تأخیر تحویل تأمین‌کنندگان",
+    })
+    planner = make_model_response({
+        "tool_calls": [{
+            "name": "get_vendors_with_highest_delivery_delay",
+            "arguments": {},
+        }],
+    })
+
+    result = decide_route(
+        "تأمین‌کننده‌هایی که بیشترین تأخیر در تحویل داشته‌اند را نشان بده",
+        TOOLS,
+        model=router,
+        planner_model=planner,
+    )
+
+    assert result["tool_calls"][0]["name"] == "get_vendors_with_highest_delivery_delay"
+    assert "Returns suppliers ranked by delivery delay days" in planner.invoke.call_args.args[0]
+
+
+def test_vendor_purchase_share_requires_explicit_vendor_names():
+    router = make_model_response({
+        "route": "tool",
+        "rag_query": None,
+        "confidence": 0.95,
+        "reason": "سهم خرید تأمین‌کننده مشخص",
+    })
+    planner = make_model_response({
+        "tool_calls": [{
+            "name": "get_vendor_purchase_share",
+            "arguments": {"vendorNames": ["پارس"]},
+        }],
+    })
+
+    result = decide_route(
+        "سهم تأمین‌کننده پارس از کل خرید چقدر است؟",
+        TOOLS,
+        model=router,
+        planner_model=planner,
+    )
+
+    assert result["tool_calls"][0]["arguments"]["vendorNames"] == ["پارس"]
