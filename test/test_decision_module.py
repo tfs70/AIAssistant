@@ -355,7 +355,9 @@ def test_marketer_target_question_uses_marketer_ranking_tool():
         "name": "get_top_marketers",
         "arguments": {"rankBy": "Target"},
     }]
-    assert "Returns ranked marketer people" in planner.invoke.call_args.args[0]
+    planner_prompt = planner.invoke.call_args.args[0]
+    assert "Returns ranked marketer people" in planner_prompt
+    assert "نوع موجودیت خروجی و معیار موردنیاز" in planner_prompt
 
 
 def test_supplier_delivery_delay_uses_delivery_delay_tool():
@@ -380,7 +382,9 @@ def test_supplier_delivery_delay_uses_delivery_delay_tool():
     )
 
     assert result["tool_calls"][0]["name"] == "get_vendors_with_highest_delivery_delay"
-    assert "Returns suppliers ranked by delivery delay days" in planner.invoke.call_args.args[0]
+    planner_prompt = planner.invoke.call_args.args[0]
+    assert "Returns suppliers ranked by delivery delay days" in planner_prompt
+    assert "شاخص تأخیر تحویل" in planner_prompt
 
 
 def test_vendor_purchase_share_requires_explicit_vendor_names():
