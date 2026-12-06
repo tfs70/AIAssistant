@@ -8,7 +8,7 @@ DATASET_PATH = (
     Path(__file__).resolve().parents[1]
     / "evaluation"
     / "datasets"
-    / "distribution_v2.jsonl"
+    / "distribution_v3.jsonl"
 )
 
 VALID_SCOPES = {"in_scope", "out_of_scope"}
@@ -90,3 +90,34 @@ def test_sales_and_purchase_analytics_scenarios_are_covered(
         assert cases_by_id[case_id]["expected_path"] == "erp_operation"
         assert cases_by_id[case_id]["expected_capability"] == capability
         assert cases_by_id[case_id]["expected_sources"] == ["erp"]
+
+
+
+def test_expected_tool_calls_follow_the_contract(dataset: list[dict]) -> None:
+    for case in dataset:
+        if "expected_tool_calls" not in case:
+            continue
+
+        expected_calls = case["expected_tool_calls"]
+        assert isinstance(expected_calls, list) and expected_calls, case["id"]
+
+        for expected_call in expected_calls:
+            assert isinstance(expected_call.get("name"), str)
+            assert expected_call["name"]
+            assert isinstance(expected_call.get("arguments", {}), dict)
+
+
+def test_supplier_and_marketer_cases_have_explicit_tool_expectations(
+    dataset: list[dict],
+) -> None:
+    cases_by_id = {case["id"]: case for case in dataset}
+
+    expected = {
+        "DIST-004": "get_top_marketers",
+        "DIST-007": "get_vendors_with_highest_delivery_delay",
+        "DIST-008": "get_vendor_purchase_share",
+        "DIST-037": "get_vendor_purchase_share",
+    }
+
+    for case_id, tool_name in expected.items():
+        assert cases_by_id[case_id]["expected_tool_calls"][0]["name"] == tool_name
