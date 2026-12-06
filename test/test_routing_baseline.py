@@ -91,3 +91,66 @@ def test_validation_error_preserves_raw_route():
 
     error = DecisionValidationError("invalid tool", {"route": "tool"})
     assert error.raw_decision["route"] == "tool"
+
+
+
+def test_expected_tool_selection_checks_tool_name_and_arguments():
+    from evaluation.run_routing_baseline import evaluate_tool_selection
+
+    expected = [{
+        "name": "get_top_marketers",
+        "arguments": {"rankBy": "Target"},
+    }]
+
+    assert evaluate_tool_selection({
+        "tool_calls": [{
+            "name": "get_top_marketers",
+            "arguments": {"rankBy": "Target"},
+        }],
+    }, expected) is True
+
+    assert evaluate_tool_selection({
+        "tool_calls": [{
+            "name": "get_vendor_purchase_share",
+            "arguments": {"vendorNames": ["پارس"]},
+        }],
+    }, expected) is False
+
+    assert evaluate_tool_selection({
+        "tool_calls": [{
+            "name": "get_top_marketers",
+            "arguments": {"rankBy": "OrderAmount"},
+        }],
+    }, expected) is False
+
+
+def test_expected_tool_selection_rejects_unexpected_extra_calls():
+    from evaluation.run_routing_baseline import evaluate_tool_selection
+
+    expected = [{"name": "get_vendors_with_highest_delivery_delay", "arguments": {}}]
+    actual = {
+        "tool_calls": [
+            {"name": "get_vendors_with_highest_delivery_delay", "arguments": {}},
+            {"name": "get_vendor_purchase_share", "arguments": {"vendorNames": ["پارس"]}},
+        ],
+    }
+
+    assert evaluate_tool_selection(actual, expected) is False
+
+
+def test_route_evaluation_fails_when_the_selected_tool_is_wrong():
+    assert evaluate_route(
+        {
+            "route": "tool",
+            "tool_calls": [{
+                "name": "get_vendor_purchase_share",
+                "arguments": {"vendorNames": ["پارس"]},
+            }],
+            "rag_query": None,
+        },
+        "erp_operation",
+        [{
+            "name": "get_vendors_with_highest_delivery_delay",
+            "arguments": {},
+        }],
+    ) is False
