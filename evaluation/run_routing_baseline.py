@@ -17,7 +17,7 @@ from module.tool_module import get_available_tools
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DATASET_PATH = ROOT / "evaluation" / "datasets" / "distribution_v2.jsonl"
+DATASET_PATH = ROOT / "evaluation" / "datasets" / "distribution_v3.jsonl"
 
 CURRENT_ROUTE_BY_EXPECTED_PATH = {
     "erp_operation": "tool",
@@ -33,9 +33,37 @@ def load_dataset() -> list[dict[str, Any]]:
         return [json.loads(line) for line in file if line.strip()]
 
 
+def evaluate_tool_selection(
+    result: dict[str, Any],
+    expected_tool_calls: list[dict[str, Any]] | None,
+) -> bool | None:
+    """Check expected tool order/names and explicitly asserted arguments."""
+    if expected_tool_calls is None:
+        return None
+
+    actual_calls = result.get("tool_calls", [])
+    if not isinstance(actual_calls, list) or len(actual_calls) != len(expected_tool_calls):
+        return False
+
+    for actual, expected in zip(actual_calls, expected_tool_calls):
+        if not isinstance(actual, dict) or actual.get("name") != expected.get("name"):
+            return False
+
+        actual_arguments = actual.get("arguments", {})
+        expected_arguments = expected.get("arguments", {})
+        if not isinstance(actual_arguments, dict):
+            return False
+
+        if any(actual_arguments.get(key) != value for key, value in expected_arguments.items()):
+            return False
+
+    return True
+
+
 def evaluate_route(
     result: dict[str, Any],
     expected_path: str,
+    expected_tool_calls: list[dict[str, Any]] | None = None,
 ) -> bool | None:
     expected_route = CURRENT_ROUTE_BY_EXPECTED_PATH.get(expected_path)
 
@@ -64,6 +92,9 @@ def evaluate_route(
     if expected_route == "tool_and_rag":
         if not tool_calls or not result.get("rag_query"):
             return False
+
+    if evaluate_tool_selection(result, expected_tool_calls) is False:
+        return False
 
     return True
 
@@ -96,6 +127,7 @@ async def run(model_name: str) -> dict[str, Any]:
                     "passed": None,
                     "latency_seconds": 0.0,
                     "error": "not_supported_by_current_router",
+                    "tool_selection_passed": None,
                 })
                 continue
 
@@ -104,6 +136,7 @@ async def run(model_name: str) -> dict[str, Any]:
             decision: dict[str, Any] = {}
             raw_route = None
             error_category = None
+            expected_tool_calls = case.get("expected_tool_calls")
 
             try:
                 decision = decide_route(
@@ -112,7 +145,15 @@ async def run(model_name: str) -> dict[str, Any]:
                     model=model,
                     planner_model=planner_model,
                 )
-                passed = evaluate_route(decision, case["expected_path"])
+                tool_selection_passed = evaluate_tool_selection(
+                    decision,
+                    expected_tool_calls,
+                )
+                passed = evaluate_route(
+                    decision,
+                    case["expected_path"],
+                    expected_tool_calls,
+                )
             except Exception as exc:
                 passed = False
                 error = repr(exc)
@@ -121,6 +162,9 @@ async def run(model_name: str) -> dict[str, Any]:
                     error_category = "tool_selection_or_argument_validation" if raw_route in {"tool", "tool_and_rag"} else "decision_validation"
                 else:
                     error_category = "model_or_json_error"
+                tool_selection_passed = (
+                    False if expected_tool_calls is not None else None
+                )
 
             results.append({
                 "id": case["id"],
@@ -128,6 +172,7 @@ async def run(model_name: str) -> dict[str, Any]:
                 "actual_route": decision.get("route") or raw_route,
                 "raw_route": decision.get("route") or raw_route,
                 "error_category": error_category,
+                "tool_selection_passed": tool_selection_passed,
                 "passed": passed,
                 "latency_seconds": round(time.perf_counter() - started, 4),
                 "error": error,
@@ -141,6 +186,14 @@ async def run(model_name: str) -> dict[str, Any]:
             if item["passed"] is None
         ]
         latencies = [item["latency_seconds"] for item in scored]
+        tool_selection_scored = [
+            item for item in results
+            if item.get("tool_selection_passed") is not None
+        ]
+        tool_selection_passed = sum(
+            item["tool_selection_passed"] is True
+            for item in tool_selection_scored
+        )
 
         error_counts = {
             category: sum(item.get("error_category") == category for item in scored)
@@ -161,6 +214,13 @@ async def run(model_name: str) -> dict[str, Any]:
             "route_mismatches": route_mismatches,
             "error_counts": error_counts,
             "accuracy": round(passed_count / len(scored), 4) if scored else None,
+            "tool_selection_scored": len(tool_selection_scored),
+            "tool_selection_passed": tool_selection_passed,
+            "tool_selection_failed": len(tool_selection_scored) - tool_selection_passed,
+            "tool_selection_accuracy": (
+                round(tool_selection_passed / len(tool_selection_scored), 4)
+                if tool_selection_scored else None
+            ),
             "not_supported_by_current_router": unsupported,
             "average_latency_seconds": (
                 round(sum(latencies) / len(latencies), 4)
