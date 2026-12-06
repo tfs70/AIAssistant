@@ -33,7 +33,6 @@ TOOLS = [
             "required": [],
         },
     },
-    ,
     {
         "name": "get_top_marketers",
         "description": "Returns ranked marketer people. Use rankBy='Target' for target performance questions. Never returns suppliers.",
