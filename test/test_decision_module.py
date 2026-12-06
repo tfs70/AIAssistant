@@ -237,3 +237,66 @@ def test_tool_route_without_tool_calls_is_rejected():
             model=router,
             planner_model=planner,
         )
+
+
+
+def test_planner_retries_unknown_tool_with_validation_feedback():
+    router = make_model_response({
+        "route": "tool",
+        "rag_query": None,
+        "confidence": 0.95,
+        "reason": "درخواست عملیاتی",
+    })
+    planner = Mock()
+    planner.invoke.side_effect = [
+        json.dumps({"tool_calls": [{
+            "name": "search_wiki",
+            "arguments": {},
+        }]}),
+        json.dumps({"tool_calls": [{
+            "name": "GetActualPurchases",
+            "arguments": {"topCount": 5},
+        }]}),
+    ]
+
+    result = decide_route(
+        "پنج کالای دارای بیشترین خرید واقعی را نشان بده",
+        TOOLS,
+        model=router,
+        planner_model=planner,
+    )
+
+    assert result["tool_calls"][0]["name"] == "GetActualPurchases"
+    assert planner.invoke.call_count == 2
+    assert "Unknown tool selected by the model" in planner.invoke.call_args_list[1].args[0]
+
+
+def test_planner_retries_invalid_argument_name_with_schema_feedback():
+    router = make_model_response({
+        "route": "tool",
+        "rag_query": None,
+        "confidence": 0.95,
+        "reason": "درخواست عملیاتی",
+    })
+    planner = Mock()
+    planner.invoke.side_effect = [
+        json.dumps({"tool_calls": [{
+            "name": "GetActualPurchases",
+            "arguments": {"brandNames": ["بهار"]},
+        }]}),
+        json.dumps({"tool_calls": [{
+            "name": "GetActualPurchases",
+            "arguments": {"topCount": 5},
+        }]}),
+    ]
+
+    result = decide_route(
+        "پنج کالای دارای بیشترین خرید واقعی را نشان بده",
+        TOOLS,
+        model=router,
+        planner_model=planner,
+    )
+
+    assert result["tool_calls"][0]["arguments"] == {"topCount": 5}
+    assert planner.invoke.call_count == 2
+    assert "Unknown arguments" in planner.invoke.call_args_list[1].args[0]
