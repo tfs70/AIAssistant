@@ -409,3 +409,71 @@ def test_vendor_purchase_share_requires_explicit_vendor_names():
     )
 
     assert result["tool_calls"][0]["arguments"]["vendorNames"] == ["پارس"]
+
+
+
+def test_tool_planner_schema_requires_at_least_one_call():
+    from module.decision_module import TOOL_PLAN_JSON_SCHEMA
+
+    assert TOOL_PLAN_JSON_SCHEMA["properties"]["tool_calls"]["minItems"] == 1
+
+
+def test_empty_tool_plan_retry_explicitly_requires_a_tool_call():
+    router = make_model_response({
+        "route": "tool",
+        "rag_query": None,
+        "confidence": 0.95,
+        "reason": "درخواست عملیاتی",
+    })
+    planner = Mock()
+    planner.invoke.side_effect = [
+        json.dumps({"tool_calls": []}),
+        json.dumps({"tool_calls": [{
+            "name": "get_vendors_with_highest_delivery_delay",
+            "arguments": {},
+        }]}),
+    ]
+
+    result = decide_route(
+        "تأمین‌کننده‌هایی که بیشترین تأخیر در تحویل داشته‌اند را نشان بده",
+        TOOLS,
+        model=router,
+        planner_model=planner,
+    )
+
+    assert result["tool_calls"][0]["name"] == "get_vendors_with_highest_delivery_delay"
+    retry_prompt = planner.invoke.call_args_list[1].args[0]
+    assert "tool_calls باید حداقل یک ابزار معتبر داشته باشد" in retry_prompt
+    assert "موجودیت اشتباهی برمی‌گرداند" in retry_prompt
+
+
+def test_missing_required_argument_retry_warns_against_reusing_wrong_tool():
+    router = make_model_response({
+        "route": "tool",
+        "rag_query": None,
+        "confidence": 0.95,
+        "reason": "عملکرد ویزیتورها نسبت به هدف",
+    })
+    planner = Mock()
+    planner.invoke.side_effect = [
+        json.dumps({"tool_calls": [{
+            "name": "get_vendor_purchase_share",
+            "arguments": {},
+        }]}),
+        json.dumps({"tool_calls": [{
+            "name": "get_top_marketers",
+            "arguments": {"rankBy": "Target"},
+        }]}),
+    ]
+
+    result = decide_route(
+        "فروش کدام ویزیتورها از هدفشان کمتر بوده؟",
+        TOOLS,
+        model=router,
+        planner_model=planner,
+    )
+
+    assert result["tool_calls"][0]["name"] == "get_top_marketers"
+    retry_prompt = planner.invoke.call_args_list[1].args[0]
+    assert "همان ابزار را با مقدار حدسی تکرار نکن" in retry_prompt
+    assert "موجودیت خروجی و معیارش" in retry_prompt
