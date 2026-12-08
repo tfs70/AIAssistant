@@ -512,7 +512,7 @@ def test_planner_diagnostics_capture_each_attempt_and_validation_error():
     assert len(diagnostics["planner_attempts"]) == 2
     assert diagnostics["planner_attempts"][0]["raw_plan"]["tool_calls"][0]["name"] == "get_vendor_purchase_share"
     assert "Missing required arguments" in diagnostics["planner_attempts"][0]["validation_error"]
-    assert diagnostics["planner_attempts"][1]["validation_error"] is None if "validation_error" in diagnostics["planner_attempts"][1] else True
+    assert "validation_error" not in diagnostics["planner_attempts"][1]
     assert any(
         tool["name"] == "get_top_marketers"
         for tool in diagnostics["tool_catalog"]
