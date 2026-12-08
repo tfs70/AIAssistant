@@ -538,6 +538,7 @@ def decide_route(
     available_tools: list[Any],
     model: Any | None = None,
     planner_model: Any | None = None,
+    diagnostics: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """
     Classify information sources first, then plan tools only when required.
@@ -580,6 +581,10 @@ def decide_route(
 
     if len(tool_names) != len(set(tool_names)):
         raise ValueError("The available tool catalog contains duplicate names.")
+
+    if diagnostics is not None:
+        diagnostics["tool_catalog"] = normalized_tools
+        diagnostics["planner_attempts"] = []
 
     selected_planner = planner_model or create_tool_planner_model()
     planner_prompt = f"""
@@ -626,13 +631,32 @@ def decide_route(
 - اگر هیچ ابزار منطبق و قابل فراخوانی وجود ندارد، از انتخاب ابزار نامرتبط یا ساختن آرگومان خودداری کن؛ در این حالت یک Tool Call نامعتبر نساز.
 """.strip()
 
-        raw_plan = _parse_model_output(
-            selected_planner.invoke(current_prompt)
-        )
+        raw_output = selected_planner.invoke(current_prompt)
+
+        try:
+            raw_plan = _parse_model_output(raw_output)
+        except ValueError as exc:
+            if diagnostics is not None:
+                diagnostics["planner_attempts"].append({
+                    "attempt": attempt + 1,
+                    "raw_output": str(raw_output),
+                    "validation_error": str(exc),
+                })
+            last_error = exc
+            continue
+
+        attempt_diagnostics = {
+            "attempt": attempt + 1,
+            "raw_plan": raw_plan,
+        }
+        if diagnostics is not None:
+            diagnostics["planner_attempts"].append(attempt_diagnostics)
+
         tool_calls = raw_plan.get("tool_calls")
 
         if not isinstance(tool_calls, list):
             last_error = ValueError("'tool_calls' must be a list.")
+            attempt_diagnostics["validation_error"] = str(last_error)
             continue
 
         combined_decision = {
@@ -647,6 +671,10 @@ def decide_route(
             )
         except ValueError as exc:
             last_error = exc
+            attempt_diagnostics["validation_error"] = str(exc)
+
+    if diagnostics is not None:
+        diagnostics["final_validation_error"] = str(last_error)
 
     raise DecisionValidationError(
         str(last_error),
