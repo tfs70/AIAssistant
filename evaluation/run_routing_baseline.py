@@ -165,6 +165,8 @@ async def run(model_name: str) -> dict[str, Any]:
             except Exception as exc:
                 passed = False
                 error = repr(exc)
+                if tool_catalog is None:
+                    tool_catalog = planner_diagnostics.get("tool_catalog")
                 if isinstance(exc, DecisionValidationError):
                     raw_route = exc.raw_decision.get("route")
                     error_category = "tool_selection_or_argument_validation" if raw_route in {"tool", "tool_and_rag"} else "decision_validation"
