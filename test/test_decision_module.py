@@ -477,3 +477,43 @@ def test_missing_required_argument_retry_warns_against_reusing_wrong_tool():
     retry_prompt = planner.invoke.call_args_list[1].args[0]
     assert "همان ابزار را با مقدار حدسی تکرار نکن" in retry_prompt
     assert "موجودیت خروجی و معیارش" in retry_prompt
+
+
+
+def test_planner_diagnostics_capture_each_attempt_and_validation_error():
+    router = make_model_response({
+        "route": "tool",
+        "rag_query": None,
+        "confidence": 0.95,
+        "reason": "عملکرد ویزیتورها نسبت به هدف",
+    })
+    planner = Mock()
+    planner.invoke.side_effect = [
+        json.dumps({"tool_calls": [{
+            "name": "get_vendor_purchase_share",
+            "arguments": {},
+        }]}),
+        json.dumps({"tool_calls": [{
+            "name": "get_top_marketers",
+            "arguments": {"rankBy": "Target"},
+        }]}),
+    ]
+    diagnostics = {}
+
+    result = decide_route(
+        "فروش کدام ویزیتورها از هدفشان کمتر بوده؟",
+        TOOLS,
+        model=router,
+        planner_model=planner,
+        diagnostics=diagnostics,
+    )
+
+    assert result["tool_calls"][0]["name"] == "get_top_marketers"
+    assert len(diagnostics["planner_attempts"]) == 2
+    assert diagnostics["planner_attempts"][0]["raw_plan"]["tool_calls"][0]["name"] == "get_vendor_purchase_share"
+    assert "Missing required arguments" in diagnostics["planner_attempts"][0]["validation_error"]
+    assert diagnostics["planner_attempts"][1]["validation_error"] is None if "validation_error" in diagnostics["planner_attempts"][1] else True
+    assert any(
+        tool["name"] == "get_top_marketers"
+        for tool in diagnostics["tool_catalog"]
+    )
