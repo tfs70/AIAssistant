@@ -1,5 +1,6 @@
 import argparse
 import asyncio
+import hashlib
 import json
 import os
 import time
@@ -8,6 +9,8 @@ from typing import Any
 
 from module.decision_module import (
     DecisionValidationError,
+    SYSTEM_PROMPT,
+    TOOL_PLANNER_PROMPT,
     create_decision_model,
     create_tool_planner_model,
     decide_route,
@@ -108,6 +111,7 @@ async def run(model_name: str) -> dict[str, Any]:
     stream_context = None
     session = None
     results: list[dict[str, Any]] = []
+    tool_catalog: list[dict[str, Any]] | None = None
 
     try:
         http_client, stream_context, session = await connect_mcp()
@@ -137,6 +141,7 @@ async def run(model_name: str) -> dict[str, Any]:
             raw_route = None
             error_category = None
             expected_tool_calls = case.get("expected_tool_calls")
+            planner_diagnostics: dict[str, Any] = {}
 
             try:
                 decision = decide_route(
@@ -144,7 +149,10 @@ async def run(model_name: str) -> dict[str, Any]:
                     available_tools=tools,
                     model=model,
                     planner_model=planner_model,
+                    diagnostics=planner_diagnostics,
                 )
+                if tool_catalog is None:
+                    tool_catalog = planner_diagnostics.get("tool_catalog")
                 tool_selection_passed = evaluate_tool_selection(
                     decision,
                     expected_tool_calls,
@@ -176,6 +184,11 @@ async def run(model_name: str) -> dict[str, Any]:
                 "passed": passed,
                 "latency_seconds": round(time.perf_counter() - started, 4),
                 "error": error,
+                "planner_diagnostics": (
+                    planner_diagnostics
+                    if error_category == "tool_selection_or_argument_validation"
+                    else None
+                ),
             })
 
         scored = [item for item in results if item["passed"] is not None]
@@ -207,6 +220,12 @@ async def run(model_name: str) -> dict[str, Any]:
         summary = {
             "model": model_name,
             "dataset": str(DATASET_PATH.relative_to(ROOT)),
+            "dataset_sha256": hashlib.sha256(DATASET_PATH.read_bytes()).hexdigest(),
+            "prompt_sha256": {
+                "router": hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest(),
+                "tool_planner": hashlib.sha256(TOOL_PLANNER_PROMPT.encode("utf-8")).hexdigest(),
+            },
+            "tool_catalog": tool_catalog,
             "total_cases": len(dataset),
             "scored_cases": len(scored),
             "passed": passed_count,
