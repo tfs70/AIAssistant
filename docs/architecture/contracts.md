@@ -1,7 +1,7 @@
 # مدل‌ها و قراردادهای بین لایه‌ای
 
-نسخه: 0.1.0  
-وضعیت: پیش‌نویس
+نسخه: 0.2.0  
+وضعیت: بازبینی قراردادهای Data Foundation
 
 این سند قرارداد مفهومی و زبان‌مستقل را مشخص می‌کند. نام فیلدها و Enumها می‌توانند در پیاده‌سازی Python به همین شکل استفاده شوند؛ جزئیات نهایی پس از بازبینی تأیید می‌شود.
 
@@ -210,13 +210,32 @@ ContextDocument باید محتوا و Provenance را کنار هم نگه دا
 - list_tools() -> ToolDefinition[]
 - invoke(tool_name, arguments, context, idempotency_key?) -> ProviderResult
 
-### MemoryRepository
-- load_conversation_history(conversation_id)
-- load_conversation_state(conversation_id)
-- save_message(message)
-- save_state(state, expected_version)
-- load_user_memory(user_id)
-- upsert_user_memory(record)
+### ConversationHistoryRepository (Elasticsearch)
+- create_conversation(conversation)
+- get_conversation(conversation_id, access_context)
+- append_message(message, idempotency_key)
+- get_messages(conversation_id, cursor, limit, access_context)
+- search_messages(query, filters, access_context, top_k)
+
+### UserMemoryRepository (Elasticsearch)
+- load_user_memory(user_id, company_id, access_context)
+- upsert_user_memory(record, idempotency_key)
+- delete_user_memory(memory_id, user_id, company_id, access_context)
+
+### ConversationStateRepository (SQL Server)
+- load_conversation_state(conversation_id, access_context)
+- create_or_update_state(state, expected_version)
+- reserve_turn(turn_reservation)
+- mark_message_persisted(conversation_id, turn_id, message_id, expected_version)
+
+### TaskStateRepository (SQL Server)
+- create_task(task)
+- load_task(task_id, access_context)
+- update_task(task_id, update, expected_version)
+
+### ApprovalRepository (SQL Server)
+- create_approval(approval)
+- resolve_approval(approval_id, decision, expected_version)
 
 ### RAGProvider
 - retrieve(query, user_context, filters, top_k) -> ContextDocument[]
@@ -328,3 +347,8 @@ Domain Package نباید به MCP وابسته شود. بسته ToolDefinition 
 - ApprovalRepository: مدیریت چرخه عمر تأیید در SQL Server.
 
 نام‌ها قرارداد مفهومی‌اند و الزاماً به معنی کلاس یا سرویس جداگانه نیستند. جزئیات Mapping، Index Template، Analyzer، Vector Mapping، Schema و Migration در مراحل Data Foundation و RAG طراحی می‌شوند.
+
+
+## 13. قراردادهای تفصیلی Data Foundation
+
+قراردادهای اجرایی Conversation، Message، Memory، State، شناسه‌ها و بازیابی خطای ذخیره‌سازی در سند مستقل [Data Foundation](./data-foundation.md) تعریف شده‌اند. در صورت تعارض، قواعد مالکیت داده در بخش 12 این سند و قراردادهای دقیق‌تر Data Foundation ملاک هستند.
