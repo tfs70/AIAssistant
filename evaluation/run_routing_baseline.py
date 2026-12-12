@@ -112,6 +112,7 @@ async def run(model_name: str) -> dict[str, Any]:
     session = None
     results: list[dict[str, Any]] = []
     tool_catalog: list[dict[str, Any]] | None = None
+    excluded_tools: list[str] = []
 
     try:
         http_client, stream_context, session = await connect_mcp()
@@ -153,6 +154,10 @@ async def run(model_name: str) -> dict[str, Any]:
                 )
                 if tool_catalog is None:
                     tool_catalog = planner_diagnostics.get("tool_catalog")
+                if not excluded_tools:
+                    excluded_tools = planner_diagnostics.get("excluded_tools", [])
+                if not excluded_tools:
+                    excluded_tools = planner_diagnostics.get("excluded_tools", [])
                 tool_selection_passed = evaluate_tool_selection(
                     decision,
                     expected_tool_calls,
@@ -228,6 +233,7 @@ async def run(model_name: str) -> dict[str, Any]:
                 "tool_planner": hashlib.sha256(TOOL_PLANNER_PROMPT.encode("utf-8")).hexdigest(),
             },
             "tool_catalog": tool_catalog,
+            "excluded_tools": excluded_tools,
             "total_cases": len(dataset),
             "scored_cases": len(scored),
             "passed": passed_count,
