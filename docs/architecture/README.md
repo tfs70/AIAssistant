@@ -61,6 +61,8 @@
 - Capabilityها در نسخه اول ماژول/گروه ابزار/قواعد تخصصی‌اند، نه Agentهای مستقل.
 - یک Orchestrator مرکزی، درخواست‌ها را در محدوده Domain فعال مدیریت می‌کند.
 - اضافه‌کردن صنعت جدید عمدتاً با Domain Package و Integrationهای آن انجام می‌شود، نه تغییر Core.
-- PostgreSQL گزینه پیشنهادی برای داده‌های تراکنشی و وضعیت مکالمه است؛ انتخاب نهایی Storage جداگانه تأیید می‌شود.
-- Chroma به‌عنوان Vector Store فعلی حفظ می‌شود؛ تعویض آن نیازمند Benchmark است.
+- Elasticsearch مخزن اصلی Conversation History، User Memory و Company Knowledge/RAG است؛ متن کامل سؤال و جواب‌ها فقط در Elasticsearch ذخیره می‌شود.
+- SQL Server مخزن اصلی Stateهای عملیاتی/تراکنشی شامل Conversation State، Task State، Clarification و Approval است.
+- PostgreSQL در معماری MVP استفاده نمی‌شود.
+- History، Memory و Knowledge حتی با وجود موتور مشترک، قرارداد و Index مستقل دارند.
 - این پلتفرم برای ارائه نسخه‌های تخصصی به شرکت‌های متعدد طراحی می‌شود؛ پیاده‌سازی اجرایی چندمستاجری و Auth در این فاز نیست.
