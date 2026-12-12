@@ -29,9 +29,11 @@
 
 - [Phase 1 — Evaluation Baseline & Test Strategy](../evaluation/phase-1-baseline.md)
 - [بازبینی و بستن مرحله صفر](./phase-0-review.md)
+- [قراردادهای Data Foundation](./data-foundation.md)
 
 1. [معماری و مسئولیت لایه‌ها](./architecture.md)
 2. [مدل‌ها و قراردادهای بین لایه‌ای](./contracts.md)
+3. [قراردادهای Data Foundation](./data-foundation.md)
 3. [جریان‌های اصلی و ماشین وضعیت مکالمه](./flows.md)
 4. [نقشه مهاجرت از کد فعلی](./migration-map.md)
 
