@@ -154,10 +154,7 @@ async def run(model_name: str) -> dict[str, Any]:
                 )
                 if tool_catalog is None:
                     tool_catalog = planner_diagnostics.get("tool_catalog")
-                if not excluded_tools:
-                    excluded_tools = planner_diagnostics.get("excluded_tools", [])
-                if not excluded_tools:
-                    excluded_tools = planner_diagnostics.get("excluded_tools", [])
+                excluded_tools = planner_diagnostics.get("excluded_tools", excluded_tools)
                 tool_selection_passed = evaluate_tool_selection(
                     decision,
                     expected_tool_calls,
@@ -172,6 +169,7 @@ async def run(model_name: str) -> dict[str, Any]:
                 error = repr(exc)
                 if tool_catalog is None:
                     tool_catalog = planner_diagnostics.get("tool_catalog")
+                excluded_tools = planner_diagnostics.get("excluded_tools", excluded_tools)
                 if isinstance(exc, DecisionValidationError):
                     raw_route = exc.raw_decision.get("route")
                     error_category = "tool_selection_or_argument_validation" if raw_route in {"tool", "tool_and_rag"} else "decision_validation"
