@@ -286,3 +286,45 @@ Capability واحد سازمان‌دهی و تخصص معنایی درون Doma
 
 ### 11.4 قرارداد Provider و Domain
 Domain Package نباید به MCP وابسته شود. بسته ToolDefinition و قرارداد داخلی را معرفی می‌کند؛ Integration Adapter آن را به MCP یا API واقعی نگاشت می‌کند. یک Domain می‌تواند Providerهای متفاوت داشته باشد، بدون تغییر Core.
+
+
+## 12. تصمیم ذخیره‌سازی و مالکیت داده (MVP)
+
+این بخش تصمیم معماری Persistence را ثبت می‌کند. انتخاب مخزن داده نباید باعث ادغام قراردادهای مفهومی مستقل شود.
+
+### 12.1 نگاشت داده به مخزن
+
+| نوع داده | مخزن اصلی | قاعده |
+|---|---|---|
+| Conversation History و متن کامل Messageها | Elasticsearch | تنها محل نگهداری متن کامل سؤال و جواب‌ها؛ جست‌وجوی متنی، برداری یا ترکیبی |
+| User Memory | Elasticsearch | Index/ساختار مستقل از History؛ هر رکورد به User معتبر منتسب است |
+| Company Knowledge و RAG | Elasticsearch | اسناد/Chunkها/Embeddingها؛ ACL و Company filter پیش از Retrieval |
+| Conversation State | SQL Server | فقط وضعیت جاری و داده لازم برای ادامه مکالمه؛ نه کپی متن کامل پیام‌ها |
+| Task State | SQL Server | وضعیت عملیات چندمرحله‌ای، وابستگی‌ها و نتایج لازم برای ادامه/بازیابی |
+| Clarification State | SQL Server | Slotهای ناقص، سؤال باز و اتصال به نوبت/Plan |
+| Approval State | SQL Server | وضعیت تأیید، انقضا و اتصال به نسخه دقیق Plan |
+| داده عملیاتی خرید و فروش | ERP | منبع حقیقت از طریق ERP Provider؛ در این تصمیم به مخازن دستیار منتقل نمی‌شود |
+
+### 12.2 قواعد مالکیت و همگام‌سازی
+
+- Elasticsearch مرجع یگانه متن کامل Conversation History است؛ SQL Server نباید نسخه دوم قابل‌ویرایش از متن پیام‌ها نگه دارد.
+- SQL Server مرجع یگانه وضعیت‌های تراکنشی و اجرایی است.
+- History، User Memory و Company Knowledge از نظر Index، قرارداد، Retention و فیلتر دسترسی مستقل باقی می‌مانند؛ انتخاب یک موتور ذخیره‌سازی به معنی ادغام آن‌ها نیست.
+- شناسه‌های پایدار مانند conversation_id، message_id، user_id و company_id باید بین اسناد Elasticsearch و رکوردهای SQL یکسان و قابل ارجاع باشند.
+- ذخیره پیام و تغییر State ممکن است در دو مخزن مستقل رخ دهد؛ بنابراین قرارداد ثبت پیام باید correlation/idempotency و راهبرد بازیابی خطای جزئی داشته باشد. نباید فرض شود تراکنش اتمیک مشترک بین Elasticsearch و SQL Server وجود دارد.
+- برای جلوگیری از گم‌شدن پیام در صورت شکست یکی از دو نوشتن، ترتیب نوشتن، retry، idempotency و سازوکار reconciliation باید در پیاده‌سازی Data Foundation مشخص و تست شود.
+- عملیات حذف/Retention باید هر دو مخزن را با توجه به مالکیت داده هماهنگ کند؛ حذف History نباید به‌طور ناخواسته Memory یا Knowledge مستقل را حذف کند.
+- هیچ سند، پیام یا Memory پیش از اعمال فیلتر Company/User/ACL وارد Context مدل نمی‌شود.
+
+### 12.3 قراردادهای Repository
+
+مرزهای مفهومی Repository از هم جدا هستند، حتی اگر در یک ماژول پیاده‌سازی شوند:
+
+- ConversationHistoryRepository: ثبت و بازیابی مکالمه/پیام‌ها از Elasticsearch.
+- UserMemoryRepository: بارگذاری، ایجاد، به‌روزرسانی و حذف Factهای حافظه از Elasticsearch.
+- KnowledgeRepository / RAGProvider: Ingestion و Retrieval اسناد شرکت در Elasticsearch.
+- ConversationStateRepository: خواندن و به‌روزرسانی State در SQL Server با کنترل Version/Concurrency.
+- TaskStateRepository: ثبت و بازیابی وضعیت اجرای Task در SQL Server.
+- ApprovalRepository: مدیریت چرخه عمر تأیید در SQL Server.
+
+نام‌ها قرارداد مفهومی‌اند و الزاماً به معنی کلاس یا سرویس جداگانه نیستند. جزئیات Mapping، Index Template، Analyzer، Vector Mapping، Schema و Migration در مراحل Data Foundation و RAG طراحی می‌شوند.
