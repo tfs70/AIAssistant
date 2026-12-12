@@ -6,6 +6,8 @@ from typing import Any, Final
 
 from langchain_ollama import ChatOllama
 
+from module.distribution_tool_contracts import enrich_distribution_tool
+
 
 MODEL_NAME: Final[str] = os.getenv(
     "DECISION_MODEL",
@@ -120,9 +122,11 @@ TOOL_PLANNER_PROMPT: Final[str] = """
 14. اگر کاربر درباره «کدام ویزیتورها/بازاریاب‌ها» سؤال می‌کند، ابزار مربوط به اشخاص/بازاریاب‌ها را انتخاب کن؛ حتی اگر در سؤال کلمه «فروش» وجود داشته باشد، ابزار سهم خرید تأمین‌کننده مناسب نیست.
 15. اگر کاربر درباره «تأخیر تحویل تأمین‌کننده» سؤال می‌کند، ابزار دارای خروجی تأمین‌کنندگان و شاخص تأخیر تحویل را انتخاب کن؛ ابزار سهم خرید معیار اشتباهی است.
 16. اگر ابزار انتخابی پارامتر اجباری می‌خواهد که مقدارش در درخواست کاربر نیست، آن ابزار را انتخاب نکن؛ ابزار دیگری را فقط در صورتی انتخاب کن که توضیحات آن با موجودیت و معیار سؤال مطابقت داشته باشد.
-13. اگر هیچ ابزار موجودی از نظر موجودیت خروجی و معیار با درخواست منطبق نیست، ابزار نامرتبط را صرفاً برای تولید پاسخ انتخاب نکن.
-14. اگر درخواست چند عملیات مستقل دارد، تمام ابزارهای لازم را در ترتیب منطقی بیاور.
-15. خروجی فقط JSON مطابق Schema باشد و شامل tool_calls باشد.
+17. هر ابزار ممکن است یک domain_contract ساخت‌یافته داشته باشد که entity_type، capabilities، metrics و selection_guidance را مشخص می‌کند؛ این قرارداد را در انتخاب ابزار بر توضیحات عمومی مقدم بدان.
+18. entity_type ابزار باید با موجودیت درخواستی یکسان باشد و metric انتخابی باید در metrics همان ابزار پشتیبانی شود.
+19. ابزارهایی که در کاتالوگ ارائه شده‌اند، از قبل برای استفاده مجاز شناخته شده‌اند؛ ابزارهای فاقد قرارداد را فقط در صورت تطابق روشن توضیحات و schema انتخاب کن.
+20. اگر درخواست چند عملیات مستقل دارد، تمام ابزارهای لازم را در ترتیب منطقی بیاور.
+21. خروجی فقط JSON مطابق Schema باشد و شامل tool_calls باشد.
 """.strip()
 
 
@@ -577,6 +581,23 @@ def decide_route(
         return route_decision
 
     normalized_tools = [_normalize_tool(tool) for tool in available_tools]
+    contracted_tools = []
+    excluded_tools = []
+
+    for tool in normalized_tools:
+        try:
+            contracted_tool = enrich_distribution_tool(tool)
+        except ValueError:
+            contracted_tool = tool
+
+        contract = contracted_tool.get("domain_contract")
+        if contract is not None and contract.get("enabled") is False:
+            excluded_tools.append(tool["name"])
+            continue
+
+        contracted_tools.append(contracted_tool)
+
+    normalized_tools = contracted_tools
     tool_names = [tool["name"] for tool in normalized_tools]
 
     if len(tool_names) != len(set(tool_names)):
@@ -584,6 +605,7 @@ def decide_route(
 
     if diagnostics is not None:
         diagnostics["tool_catalog"] = normalized_tools
+        diagnostics["excluded_tools"] = excluded_tools
         diagnostics["planner_attempts"] = []
 
     selected_planner = planner_model or create_tool_planner_model()
