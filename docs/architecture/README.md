@@ -1,7 +1,7 @@
 # معماری ERP AI Assistant
 
 نسخه: 0.1.0  
-وضعیت: پیش‌نویس برای بازبینی  
+وضعیت: تصمیم‌های اصلی تأیید شده؛ قراردادها در حال تکمیل  
 شاخه: `architecture/phase-0`
 
 ## هدف
@@ -21,7 +21,7 @@
 - هویت آزمایشی از ورودی فعلی برنامه؛ این هویت برای محیط واقعی قابل اعتماد تلقی نمی‌شود
 - عدم تغییر در ERP MCP Server و Ticketing تا زمان تعریف قرارداد و بررسی ابزارهای واقعی
 - عدم تصمیم قطعی درباره Deployment
-- Chroma به‌عنوان Vector Store فعلی و قابل ارزیابی حفظ می‌شود
+- Elasticsearch برای Conversation History، User Memory و Company Knowledge/RAG انتخاب شده است؛ جست‌وجوی متنی و برداری/ترکیبی\n- SQL Server برای Conversation State، Task State، Clarification و Approval State استفاده می‌شود\n- PostgreSQL به پروژه اضافه نمی‌شود؛ از SQL Server موجود استفاده می‌کنیم
 
 ## اسناد
 
