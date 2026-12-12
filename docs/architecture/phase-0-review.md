@@ -1,7 +1,7 @@
 # بازبینی و بستن مرحله صفر — نیازمندی‌ها و معماری
 
 نسخه: 0.1.0  
-وضعیت: بازبینی انجام شده؛ نیازمند تأیید تصمیم‌های باز  
+وضعیت: بازبینی انجام شده؛ قراردادهای Data Foundation تدوین شده؛ چند تصمیم معماری باز است  
 شاخه: `architecture/phase-0`
 
 ## هدف این سند
@@ -115,8 +115,8 @@
 |---|---|---|
 | Incoming Chat Request | ناقص | user/conversation/message correlation، ورودی و کنترل تکرار |
 | UserContext | مفهومی | منبع اعتماد، Company/Workspace، نقش و مجوز معتبر |
-| Conversation / Message | اولیه | ترتیب پیام، وضعیت، metadata، idempotency و مالکیت |
-| ConversationState / TaskState | اولیه | چرخه عمر، انقضا، version و رفتار درخواست هم‌زمان |
+| Conversation / Message | قرارداد تفصیلی تدوین شد | شناسه‌ها، ترتیب، مالکیت، append-only و idempotency در `data-foundation.md` |
+| ConversationState / TaskState | قرارداد تفصیلی تدوین شد | چرخه عمر، انقضا، version و کنترل هم‌زمانی در `data-foundation.md` |
 | AssistantResponse | اولیه | وضعیت‌های نهایی و غیرنهایی و شکل داده‌های ساختاریافته |
 | Plan / PlanAction | اولیه | قواعد وابستگی، محدودیت تعداد Action، توقف و نتیجه جزئی |
 | ClarificationRequest | اولیه | اتصال به State/Slot و انقضا یا لغو درخواست |
@@ -125,7 +125,7 @@
 | ApprovalRequest | اولیه | اتصال قطعی به Plan hash، انقضا، تکرار و لغو |
 | ExecutionResult | اولیه | وضعیت هر Action، retry و نتیجه جزئی |
 | RAG Request/Result | ناقص | ACL filters، provenance، نسخه سند، صفحه و امتیاز |
-| Memory Record | ناقص | نوع Fact، provenance، confidence، زمان و چرخه حذف |
+| Memory Record | قرارداد تفصیلی تدوین شد | نوع Fact، provenance، confidence، اعتبار و چرخه عمر در `data-foundation.md` |
 | Error Contract | اولیه | کد پایدار، قابل retry بودن، پیام کاربر و جزئیات فنی |
 
 این جدول به معنی پیاده‌سازی همه قراردادها در یک مرحله نیست؛ هدف این است که مرز مسئولیت و شکل داده پیش از وابسته‌شدن ماژول‌ها به یکدیگر روشن باشد.
@@ -135,7 +135,9 @@
 | موضوع | وضعیت ثبت‌شده | اقدام لازم |
 |---|---|---|
 | PostgreSQL | برای این پروژه انتخاب نمی‌شود | SQL Server موجود برای داده‌های عملیاتی و State استفاده می‌شود |
-| Elasticsearch | انتخاب‌شده برای Conversation History، User Memory و Company Knowledge RAG؛ جست‌وجوی متنی و برداری | Indexها و قراردادهای هر نوع داده جداگانه طراحی شوند |\n| SQL Server | انتخاب‌شده برای Conversation State، Task State، Clarification و Approval State | کنترل تراکنش و هم‌زمانی در قراردادهای Data Foundation مشخص شود |\n| Chroma | Vector Store فعلی؛ جایگزینی با Elasticsearch در معماری هدف | مهاجرت/حذف Chroma فقط با برنامه و تست انجام شود |
+| Elasticsearch | انتخاب‌شده برای Conversation History، User Memory و Company Knowledge RAG؛ جست‌وجوی متنی و برداری | قراردادهای پایه در `data-foundation.md` تدوین شد؛ Mapping و Indexها در مراحل مربوط طراحی می‌شوند |
+| SQL Server | انتخاب‌شده برای Conversation State، Task State، Clarification و Approval State | کنترل تراکنش و هم‌زمانی در `data-foundation.md` تعریف شده است |
+| Chroma | Vector Store فعلی؛ جایگزینی با Elasticsearch در معماری هدف | مهاجرت/حذف Chroma فقط با برنامه و تست انجام شود |
 | فایل/Blob Storage | نیاز معماری مشخص، محصول/روش انتخاب نشده | تعیین در طراحی Ingestion |
 | LLM | مدل فعلی توسعه qwen3.5:4b | انتخاب Production بعد از Evaluation؛ فعلاً مانع بستن قراردادها نیست |
 | Embedding | مدل فعلی qwen3-embedding:0.6b | ثبت ابعاد، نسخه و قرارداد embedding در طراحی RAG |
