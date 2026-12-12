@@ -1,7 +1,7 @@
 # معماری ERP AI Assistant
 
 نسخه: 0.1.0  
-وضعیت: تصمیم‌های اصلی تأیید شده؛ قراردادها در حال تکمیل  
+وضعیت: قراردادهای اصلی و مرزهای بین ماژولی تدوین شده؛ در انتظار بازبینی نهایی  
 شاخه: `architecture/phase-0`
 
 ## هدف
@@ -30,12 +30,14 @@
 - [Phase 1 — Evaluation Baseline & Test Strategy](../evaluation/phase-1-baseline.md)
 - [بازبینی و بستن مرحله صفر](./phase-0-review.md)
 - [قراردادهای Data Foundation](./data-foundation.md)
+- [قراردادهای بین ماژول‌ها](./module-contracts.md)
 
 1. [معماری و مسئولیت لایه‌ها](./architecture.md)
 2. [مدل‌ها و قراردادهای بین لایه‌ای](./contracts.md)
-3. [قراردادهای Data Foundation](./data-foundation.md)
-4. [جریان‌های اصلی و ماشین وضعیت مکالمه](./flows.md)
-5. [نقشه مهاجرت از کد فعلی](./migration-map.md)
+3. [قراردادهای بین ماژول‌ها](./module-contracts.md)
+4. [قراردادهای Data Foundation](./data-foundation.md)
+5. [جریان‌های اصلی و ماشین وضعیت مکالمه](./flows.md)
+6. [نقشه مهاجرت از کد فعلی](./migration-map.md)
 
 ## تصمیم‌های تثبیت‌شده
 
