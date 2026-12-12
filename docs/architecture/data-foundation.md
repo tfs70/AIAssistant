@@ -183,11 +183,11 @@ Task نماینده اجرای یک درخواست است که ممکن است �
 - plan_id, plan_version
 - status: created / planning / waiting_clarification / waiting_approval / running / partially_completed / completed / failed / cancelled
 - current_action_id
-- action_states: فهرست شناسه Action، status، attempt، شروع/پایان و error_code
-- result_references: شناسه پیام یا مرجع نتیجه در History؛ نه کپی کامل متن
+- action_states: فهرست شناسه Action، status، attempt، شروع/پایان، error_code و output_snapshot ساختاریافته در حد لازم برای ادامه Task
+- result_references: شناسه پیام یا مرجع نتیجه قابل نمایش در History؛ نه کپی متن پاسخ نهایی
 - version, created_at, updated_at, expires_at
 
-Task State در SQL Server نگهداری می‌شود. نتیجه قابل نمایش و محتوای پیام نهایی در Elasticsearch ذخیره می‌شود؛ SQL فقط وضعیت و Referenceهای لازم برای بازیابی را نگه می‌دارد.
+Task State در SQL Server نگهداری می‌شود. برای بازیابی پس از Restart، خروجی ساختاریافته و محدود هر Action که برای ادامه Plan لازم است می‌تواند در Task State ذخیره شود؛ این خروجی، متن کامل پاسخ مکالمه نیست. نتیجه قابل نمایش و محتوای پیام نهایی در Elasticsearch ذخیره می‌شود. خروجی حساس باید پیش از ذخیره‌سازی Redact شود و برای خروجی حجیم فقط Reference نگهداری شود.
 
 ## 9. Turn Reservation و ترتیب پردازش
 
@@ -222,6 +222,7 @@ Task State در SQL Server نگهداری می‌شود. نتیجه قابل ن�
 - اگر پیام در Elasticsearch ثبت شده ولی به‌روزرسانی SQL شکست خورد، پیام حذف نمی‌شود؛ SQL از روی شناسه و وضعیت ثبت‌شده Reconcile می‌شود.
 - خطاهای transient قابل Retry هستند؛ خطاهای validation/policy قابل Retry خودکار نیستند.
 - Dead-letter یا وضعیت نیازمند بررسی برای مواردی که پس از تعداد Retry مجاز بازیابی نشده‌اند باید وجود داشته باشد.
+- Reconciliation مربوط به ذخیره‌سازی پیام هرگز نباید به‌تنهایی باعث اجرای مجدد Tool شود. Retry عملیات ERP تابع idempotency و سیاست همان Tool است؛ اگر معلوم نباشد عملیات جانبی انجام شده یا نه، Task باید در وضعیت نامشخص/نیازمند بررسی قرار گیرد و نتیجه از Provider استعلام شود، نه اینکه کورکورانه اجرا تکرار شود.
 
 ## 11. قرارداد دسترسی و جداسازی داده
 
