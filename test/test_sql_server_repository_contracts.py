@@ -261,7 +261,8 @@ def test_all_state_repositories_reject_wrong_owner_before_sql(
 def test_state_and_task_compare_and_swap_reject_stale_update(
     repository_factory, record_factory, method_name, record_id
 ):
-    pool = FakePool([None, None])
+    existing = record_factory(version=1)
+    pool = FakePool([None, (to_payload(existing),)])
     repository = repository_factory(pool)
 
     with pytest.raises(RepositoryConflictError):
