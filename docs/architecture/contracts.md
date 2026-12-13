@@ -13,13 +13,17 @@
 
 | فیلد | نوع مفهومی | توضیح |
 |---|---|---|
+| correlation_id | UUID | شناسه ردیابی سرتاسری درخواست |
 | company_id | string | شرکت فعال معتبر؛ مرز مالکیت داده |
 | user_id | string | شناسه کاربر؛ در محیط فعلی ممکن است آزمایشی باشد |
 | roles | string[] | نقش‌های معتبر یا شبیه‌سازی‌شده در محیط تست |
-| branch_ids | string[] | شعبه‌های شبیه‌سازی‌شده |
-| department_ids | string[] | واحدهای شبیه‌سازی‌شده |
-| permissions | string[] | مجوزهای آزمایشی |
-| identity_source | enum | در نسخه فعلی `test` |
+| permissions | string[] | مجوزهای معتبر یا آزمایشی |
+| branch_ids | string[] | شعب مجاز در صورت نیاز |
+| department_ids | string[] | واحدهای مجاز در صورت نیاز |
+| identity_source | enum | test / erp / configured_identity_provider |
+| domain_id | string | Domain فعال نصب |
+| locale | string | زبان/Locale درخواست |
+| timezone | string | منطقه زمانی معتبر یا تنظیم نصب |
 
 **محدودیت:** در محیط فعلی identity_source برابر `test` است و این Context اثبات هویت Production نیست. company_id و user_id در Production باید از هویت و عضویت معتبر ساخته شوند؛ مقدار ارسالی مستقیم UI قابل اعتماد نیست.
 
@@ -28,7 +32,9 @@
 | فیلد | نوع | توضیح |
 |---|---|---|
 | conversation_id | UUID/string | شناسه پایدار مکالمه |
+| company_id | string | شرکت مالک مکالمه |
 | user_id | string | مالک مکالمه |
+| schema_version | string | نسخه قرارداد |
 | status | ConversationStatus | وضعیت مکالمه |
 | created_at / updated_at | datetime | زمان‌ها |
 | title | string? | عنوان نمایشی |
@@ -39,10 +45,17 @@
 |---|---|---|
 | message_id | UUID/string | شناسه پیام |
 | conversation_id | UUID/string | مکالمه مربوط |
+| turn_id | UUID/string | نوبت مربوط |
+| company_id / user_id | string | مالکیت داده |
+| sequence_no | integer | ترتیب پیام در مکالمه |
 | role | enum | user/assistant/tool؛ پیام‌های داخلی system به‌صورت پیش‌فرض در History ذخیره نمی‌شوند |
 | content | string یا structured content | محتوا |
-| created_at | datetime | زمان ثبت |
+| content_type | enum | text / structured / mixed |
+| created_at | datetime UTC | زمان ثبت |
+| status | enum | complete / interrupted |
 | metadata | object | منبع، مدل، نوع پاسخ و غیره |
+| correlation_id | UUID/string | ردیابی درخواست |
+| schema_version | string | نسخه قرارداد |
 
 ### 1.4 ConversationState
 
