@@ -82,7 +82,6 @@ class SqlServerClarificationRepository(SqlServerRepositoryBase, ClarificationRep
         current = await self.get_clarification(clarification_id, access_context)
         if current is None:
             raise RepositoryNotFoundError("Clarification was not found.")
-        validate_next_version(replace(current, version=expected_version + 1), expected_version)
         if current.version != expected_version or current.status is not ClarificationStatus.PENDING:
             raise RepositoryConflictError("Clarification is stale or no longer pending.")
 
@@ -90,6 +89,7 @@ class SqlServerClarificationRepository(SqlServerRepositoryBase, ClarificationRep
             current, status=ClarificationStatus.RESOLVED,
             version=expected_version + 1, resolution=resolution,
         )
+        validate_next_version(updated, expected_version)
         row = await self._execute_fetchone(
             """
             UPDATE dbo.Clarifications
