@@ -17,6 +17,8 @@ BEGIN
         PayloadJson nvarchar(max) NOT NULL,
         CONSTRAINT PK_ConversationStates PRIMARY KEY (ConversationId),
         CONSTRAINT CK_ConversationStates_Version CHECK (Version >= 1),
+        CONSTRAINT CK_ConversationStates_Status CHECK
+            (Status IN (N'idle', N'processing', N'waiting_clarification', N'waiting_approval', N'failed')),
         CONSTRAINT CK_ConversationStates_Json CHECK (ISJSON(PayloadJson) = 1)
     );
     CREATE INDEX IX_ConversationStates_Owner
@@ -38,6 +40,9 @@ BEGIN
         PayloadJson nvarchar(max) NOT NULL,
         CONSTRAINT PK_TaskStates PRIMARY KEY (TaskId),
         CONSTRAINT CK_TaskStates_Version CHECK (Version >= 1),
+        CONSTRAINT CK_TaskStates_Status CHECK
+            (Status IN (N'created', N'planning', N'waiting_clarification', N'waiting_approval',
+                        N'running', N'partially_completed', N'completed', N'failed', N'cancelled')),
         CONSTRAINT CK_TaskStates_Json CHECK (ISJSON(PayloadJson) = 1)
     );
     CREATE INDEX IX_TaskStates_Owner_Status
@@ -62,6 +67,8 @@ BEGIN
         PayloadJson nvarchar(max) NOT NULL,
         CONSTRAINT PK_Clarifications PRIMARY KEY (ClarificationId),
         CONSTRAINT CK_Clarifications_Version CHECK (Version >= 1),
+        CONSTRAINT CK_Clarifications_Status CHECK
+            (Status IN (N'pending', N'resolved', N'cancelled', N'expired')),
         CONSTRAINT CK_Clarifications_Json CHECK (ISJSON(PayloadJson) = 1)
     );
     CREATE UNIQUE INDEX UX_Clarifications_PendingConversation
@@ -89,6 +96,8 @@ BEGIN
         PayloadJson nvarchar(max) NOT NULL,
         CONSTRAINT PK_Approvals PRIMARY KEY (ApprovalId),
         CONSTRAINT CK_Approvals_Version CHECK (Version >= 1),
+        CONSTRAINT CK_Approvals_Status CHECK
+            (Status IN (N'pending', N'approved', N'rejected', N'cancelled', N'expired')),
         CONSTRAINT CK_Approvals_Json CHECK (ISJSON(PayloadJson) = 1)
     );
     CREATE INDEX IX_Approvals_Owner_Status
