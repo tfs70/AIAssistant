@@ -37,7 +37,7 @@ class SqlServerClarificationRepository(SqlServerRepositoryBase, ClarificationRep
                     clarification.clarification_id, clarification.conversation_id,
                     clarification.company_id, clarification.user_id,
                     clarification.status.value, clarification.version,
-                    clarification.created_at, clarification.expires_at,
+                    sql_datetime(clarification.created_at), sql_datetime(clarification.expires_at),
                     to_payload(clarification),
                 ),
             )
