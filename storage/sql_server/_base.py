@@ -1,5 +1,6 @@
 """Small shared SQL execution helpers; repository behavior stays separate."""
 
+from datetime import datetime, timezone
 from typing import Any, Optional, Sequence
 
 from data_contracts.errors import RepositoryError
@@ -65,6 +66,15 @@ class SqlServerRepositoryBase:
             raise
         except Exception as exc:
             raise RepositoryError("SQL Server write operation failed.") from exc
+
+
+def sql_datetime(value: Optional[datetime]) -> Optional[datetime]:
+    """Convert aware timestamps to naive UTC for SQL Server datetime2 columns."""
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value
+    return value.astimezone(timezone.utc).replace(tzinfo=None)
 
 
 def validate_owner(record: Any, access_context: Any) -> None:
