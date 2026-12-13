@@ -7,7 +7,7 @@
 
 1. **Plan before Execute:** مدل زبانی حق فراخوانی مستقیم ابزار یا MCP را ندارد.
 2. **Deterministic execution:** Python طرح را اعتبارسنجی می‌کند و Executor فقط Actionهای مجاز و معتبر را اجرا می‌کند.
-3. **Provider independence:** منطق کاربردی نباید به MCP، Ollama، Chroma یا Streamlit وابسته باشد.
+3. **Provider independence:** منطق کاربردی نباید به MCP، Ollama، Elasticsearch، SQL Server یا Streamlit وابسته باشد.
 4. **State is not memory:** وضعیت کار نیمه‌تمام مکالمه از حافظه بلندمدت کاربر جداست.
 5. **Operational data vs knowledge:** داده زنده ERP/Ticketing از طریق Provider عملیاتی دریافت می‌شود؛ RAG برای دانش و محتوای تاریخی است.
 6. **Explicit side effects:** عملیات تغییردهنده داده باید دارای سطح ریسک، سیاست تأیید و کنترل تکرار باشد.
@@ -272,12 +272,12 @@ Shared Core شامل Conversation Lifecycle، Orchestration، Planning، Clarifi
 در نسخه اول فقط یک Runtime/Orchestrator مرکزی وجود دارد. Domain و Capabilityها با Metadata، قواعد، Tool Groups، Prompt Fragments و Workflow Definitions تخصصی می‌شوند. Specialist Agent مستقل فقط در آینده و بر اساس Evaluation و شواهد پیچیدگی توجیه می‌شود. هیچ Agentی مجاز نیست Validation و Execution مشترک را دور بزند.
 
 ### 8.7 انتخاب زیرساخت داده
-- PostgreSQL (پیشنهاد زیرساختی، نیازمند تأیید نهایی): Conversation، Message، ConversationState، Approval، Execution metadata، تنظیمات Domain/Workspace و داده ساختاریافته Memory.
-- Chroma: Embedding و Vector Retrieval برای RAG.
-- فایل/Blob Storage: فایل اصلی اسناد در صورت نیاز.
-- Metadata، نسخه و وضعیت ingestion اسناد در پایگاه رابطه‌ای نگهداری می‌شود؛ بردارها در Chroma.
-- PostgreSQL و Chroma مکمل یکدیگرند، نه جایگزین مستقیم.
-- Chroma حفظ می‌شود تا Benchmark واقعی ضرورت تغییر را نشان دهد.
+- Elasticsearch مخزن اصلی و هدف برای Conversation History، User Memory و Company Knowledge/RAG است؛ هرکدام قرارداد، Index، Repository و چرخه عمر مستقل دارند.
+- SQL Server مخزن Conversation State، Task State، Clarification و Approval State است.
+- Chroma فقط بخشی از نمونه/پیاده‌سازی فعلی است؛ مقصد معماری MVP برای داده‌های برداری Elasticsearch است. مهاجرت عملی باید با Benchmark، Backfill و تست سازگاری انجام شود.
+- PostgreSQL در معماری MVP استفاده نمی‌شود.
+- فایل/Blob Storage برای فایل اصلی اسناد در صورت نیاز، مستقل از مخازن متنی/برداری انتخاب می‌شود.
+- هیچ‌یک از قراردادهای ماژول‌ها نباید به نام Index، Table، Query DSL یا SDK این فناوری‌ها وابسته باشد.
 
 ## 9. Scope Guard و مرزهای بازیابی اطلاعات
 
