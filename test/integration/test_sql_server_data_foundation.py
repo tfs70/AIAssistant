@@ -192,22 +192,30 @@ async def _run_live_repository_checks():
         assert persisted.phase in {"writer-a", "writer-b"}
 
     finally:
-        async with pool.acquire() as connection:
-            async with connection.cursor() as cursor:
-                await cursor.execute(
-                    "DELETE FROM dbo.Approvals WHERE ApprovalId = ?", (approval_id,)
-                )
-                await cursor.execute(
-                    "DELETE FROM dbo.Clarifications WHERE ClarificationId = ?",
-                    (clarification_id,),
-                )
-                await cursor.execute(
-                    "DELETE FROM dbo.TaskStates WHERE TaskId = ?", (task_id,)
-                )
-                await cursor.execute(
-                    "DELETE FROM dbo.ConversationStates WHERE ConversationId IN (?, ?)",
-                    (conversation_id, concurrent_conversation_id),
-                )
-            await connection.commit()
-        pool.close()
-        await pool.wait_closed()
+        try:
+            async with pool.acquire() as connection:
+                async with connection.cursor() as cursor:
+                    await cursor.execute(
+                        "IF OBJECT_ID(N'dbo.Approvals', N'U') IS NOT NULL "
+                        "DELETE FROM dbo.Approvals WHERE ApprovalId = ?",
+                        (approval_id,),
+                    )
+                    await cursor.execute(
+                        "IF OBJECT_ID(N'dbo.Clarifications', N'U') IS NOT NULL "
+                        "DELETE FROM dbo.Clarifications WHERE ClarificationId = ?",
+                        (clarification_id,),
+                    )
+                    await cursor.execute(
+                        "IF OBJECT_ID(N'dbo.TaskStates', N'U') IS NOT NULL "
+                        "DELETE FROM dbo.TaskStates WHERE TaskId = ?",
+                        (task_id,),
+                    )
+                    await cursor.execute(
+                        "IF OBJECT_ID(N'dbo.ConversationStates', N'U') IS NOT NULL "
+                        "DELETE FROM dbo.ConversationStates WHERE ConversationId IN (?, ?)",
+                        (conversation_id, concurrent_conversation_id),
+                    )
+                await connection.commit()
+        finally:
+            pool.close()
+            await pool.wait_closed()
