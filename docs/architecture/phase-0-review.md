@@ -198,3 +198,25 @@ History، Memory و Knowledge قرارداد، چرخه عمر، فیلتر دس
 **نمونه معیار طراحی:** اگر Elasticsearch جایگزین شود، Orchestrator و Conversation Manager نباید تغییر کنند. اگر SQL Server برای State جایگزین شود، قرارداد Task/Conversation State و منطق اجرای Task نباید به فناوری جدید وابسته شوند. اگر Provider مربوط به ERP عوض شود، Plan و Execution Coordinator نباید پروتکل MCP یا جزئیات ERP را بشناسند.
 
 این اصل مانع هر نوع تغییر هماهنگ در قراردادهای عمومی نمی‌شود؛ تغییر قرارداد باید صریح، نسخه‌بندی‌شده و با ارزیابی اثر آن روی مصرف‌کنندگان انجام شود.
+
+
+---
+
+## 12. الحاقیه بازنگری محصول و Scope (2026-12-13)
+
+این الحاقیه، وضعیت و تصمیم‌های این بازبینی را با سند مرجع [بازنگری معماری، Scope، Roadmap و RACI](./revised-architecture-and-scope.md) هم‌راستا می‌کند. در صورت تعارض ترتیب مراحل یا Scope قدیمی با سند بازنگری، نسخه جدید مرجع است.
+
+### تصمیم‌های تکمیلی پیشنهادی
+
+- Data Warehouse، مدل فیزیکی، ETL/ELT، کیفیت و نگهداری داده خارج از Scope تیم AI است.
+- Semantic Engine، Analytics Request Pipeline، Analytics Provider Port/Adapter سمت AI، Query Validation و Response/Provenance داخل Scope تیم AI هستند.
+- Analytics یک مسیر مستقل از ERP Tool Execution است و از Orchestrator مشترک استفاده می‌کند.
+- Semantic Engine مستقل از LLM و DW است؛ KPI و Business Rule باید با Product Owner و مالک DW توافق شوند.
+- Ticketing خارج از MVP است و Stage 6 فعلی نباید به‌عنوان تعهد Ticketing تلقی شود.
+- Stage 1 به End-to-End Evaluation ارتقا می‌یابد؛ Router/Planner تا زمان وجود شواهد ارزیابی Freeze می‌ماند.
+- Authentication/Authorization واقعی هنوز قابلیت پیاده‌سازی‌شده محسوب نمی‌شود؛ پیش‌نیاز Production و معیار پذیرش اجباری است.
+
+### وضعیت بستن Stage 0
+
+تهیه سند بازنگری به‌تنهایی به معنی تأیید Stage 0 نیست. تأیید نهایی نیازمند توافق CTO، مشاور، Product Owner و در موارد وابسته، مالک DW و ERP/Identity است. تا آن زمان سند بازنگری وضعیت پیشنهادی دارد و موضوعات جدول Open Decisions آن باز می‌مانند.
+
