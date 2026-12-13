@@ -1,7 +1,7 @@
 # معماری و مسئولیت لایه‌ها
 
 نسخه: 0.1.0  
-وضعیت: پیش‌نویس
+وضعیت: بازبینی نهایی Stage 0
 
 ## 1. اصول طراحی
 
@@ -32,19 +32,21 @@ Application
 Domain                    Application Ports
   Conversation             LLM Provider
   Plan / Action             Tool Provider
-  Tool Contracts            Memory Repository
-  User Context              RAG Provider
-  Context / Citation        Ticketing Provider
+  Tool Contracts            Conversation History Repository
+  Request Context           User Memory Repository
+  Context / Citation        Knowledge / RAG Provider
+                            SQL State Repositories
         |                      |
         +-----------+----------+
                     |
                     v
 Infrastructure
-  Ollama
-  PostgreSQL (proposed)
-  MCP - ERP
-  MCP - Ticketing
-  Chroma / RAG pipeline
+  LLM Provider (Ollama in development)
+  Elasticsearch (History / Memory / Knowledge)
+  SQL Server (Conversation / Task / Clarification / Approval State)
+  ERP Provider (current MCP adapter)
+  Ticketing Provider (Stage 6; outside MVP)
+  RAG ingestion / retrieval pipeline
   File storage
   Logging / tracing
 ```
@@ -70,22 +72,22 @@ Infrastructure
 - مدیریت چرخه عمر درخواست
 - ذخیره پیام‌ها و تغییرات State
 - جلوگیری از اجرای مجدد ناخواسته یک درخواست
-- فراخوانی Orchestrator و Response Composer
+- تحویل Turn پذیرفته‌شده و ConversationSnapshot به Orchestrator؛ ذخیره Assistant Message پس از دریافت نتیجه
 
-### Context & Memory Service
-- گردآوری Context موردنیاز از منابع مجاز
-- نگهداری منشأ و نوع هر قطعه Context
-- جداسازی History، State، User Memory و RAG Documents
-- اعمال محدودیت اندازه Context و اولویت‌بندی منابع
-- محتوای بازیابی‌شده را داده غیرقابل‌اعتماد می‌داند، نه دستور سیستمی
+### Context Builder و Memory Manager
+- Context Builder، RoutingContext حداقلی و سپس ContextBundle متناسب با مسیر را می‌سازد.
+- History، User Memory و Company Knowledge را فقط از قراردادهای Repository/Provider مستقل می‌خواند.
+- Memory Manager مالک استخراج، تأیید، چرخه عمر و بازیابی Factهای پایدار User است.
+- Conversation State در SQL Server باقی می‌ماند و با Memory یا History ادغام نمی‌شود.
+- هر قطعه Context، منبع و Provenance خود را حفظ می‌کند؛ محتوای بازیابی‌شده داده غیرقابل‌اعتماد است، نه دستور سیستمی.
 
 ### Orchestrator
-- تعیین Domain و نوع درخواست
-- بازیابی Candidate Toolها از Registry
-- فراخوانی Planner با ابزارهای کاندید
-- تشخیص نیاز به Clarification
-- هماهنگی اجرای Actionها و ساخت پاسخ
-- در نسخه اول یک Runtime مرکزی است؛ Domain Agentها پیکربندی/ماژول تخصصی‌اند، نه سرویس‌های مستقل
+- دریافت Turn پذیرفته‌شده از Conversation Manager و اجرای Scope Guard پیش از Retrieval/LLM.
+- انتخاب مسیر سطح بالا از طریق Router؛ Domain فعال از پیکربندی نصب می‌آید و در هر پیام تعیین نمی‌شود.
+- ساخت Context موردنیاز و بازیابی Candidate Toolها فقط برای مسیرهای Tool.
+- هماهنگی Planner، Plan Validator/Policy، Clarification/Approval Manager و Execution Coordinator.
+- هدایت نتایج معتبر به Response Composer؛ بدون Query مستقیم مخزن یا اجرای مستقیم Provider.
+- در نسخه اول یک Runtime مرکزی است؛ Capabilityها Agent مستقل نیستند.
 
 ### Planner
 - تولید خروجی ساختاریافته مطابق Plan Contract
@@ -143,11 +145,11 @@ Infrastructure
 - خروجی ساختاریافته شامل Document/Chunk/Page/Score/Version
 - RAG برای دانش و تاریخچه؛ نه وضعیت لحظه‌ای Ticket یا ERP
 
-### Memory Provider
-- ذخیره History، State و User Memory در مخازن منطقی جدا
-- Repository interface در Domain/Application
-- انتخاب تکنولوژی ذخیره‌سازی قابل تعویض
-- Mem0 فقط پس از Benchmark و بررسی Isolation انتخاب می‌شود
+### Persistence Providers
+- Conversation History، User Memory و Company Knowledge هرکدام Repository/Provider مستقل روی Elasticsearch دارند.
+- Conversation State، Task State، Clarification و Approval State از Repositoryهای مستقل SQL Server استفاده می‌کنند.
+- هیچ Provider یا Repository مالک داده زیرسیستم دیگر نیست؛ هرکدام از طریق قرارداد عمومی قابل جایگزینی‌اند.
+- Mem0 یا فناوری جدید فقط پس از Benchmark و بررسی Isolation قابل ارزیابی است.
 
 ### LLM Provider
 - انتزاع مدل و Structured Output
@@ -160,11 +162,9 @@ Infrastructure
 
 - Sales
 - Purchase
-- Marketing
-- Inventory
 - Knowledge
-- Support
-- Ticketing (در صورت اتصال به‌عنوان قابلیت/Integration مرتبط)
+- Marketing و Inventory در توسعه‌های بعدی
+- Ticketing فقط در Stage 6 و به‌عنوان Integration مستقل؛ خارج از MVP
 
 این Capabilityها Tool Group، قواعد، Workflow و Context تخصصی خود را دارند؛ اما در نسخه اول Agent یا Orchestrator مستقل نیستند. Orchestrator مرکزی آن‌ها را در چارچوب Domain فعال هماهنگ می‌کند.
 
