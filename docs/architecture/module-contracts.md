@@ -1,7 +1,7 @@
 # قراردادهای بین ماژول‌ها
 
-نسخه: 0.1.0  
-وضعیت: پیش‌نویس تکمیل‌شده برای بازبینی  
+نسخه: 0.2.0  
+وضعیت: بازبینی نهایی Stage 0  
 مرحله: Stage 0 — Requirements & Architecture
 
 ## 1. هدف و قواعد حاکم
@@ -96,6 +96,7 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 |---|---|---|---|
 | API / Application Boundary | دریافت Request، اعتبارسنجی سطح ورودی، ساخت RequestContext و تبدیل پاسخ به قرارداد UI | وضعیت درخواست HTTP و شناسه‌های ورودی | تصمیم‌گیری دامنه، اجرای مستقیم Tool، Query مخزن |
 | Conversation Manager | چرخه عمر Conversation/Turn/Message، رزرو Turn، هماهنگی History و State | Conversation metadata، ترتیب پیام، State جاری | انتخاب Tool، تفسیر معنایی درخواست، تولید پاسخ |
+| Orchestrator | هماهنگی مراحل پردازش یک Turn و هدایت جریان بین ماژول‌ها | وضعیت موقت اجرای جریان در همان Turn؛ بدون مالکیت مخزن پایدار | مالکیت داده، Query مستقیم Repository، اجرای مستقیم Provider، دور زدن Scope/Policy |
 | Scope Guard | تشخیص قطعی Greeting و رد درخواست خارج از Domain/Capability طبق قواعد | قواعد Scope و نتیجه بررسی درخواست | اجرای LLM، Retrieval، Tool call |
 | Context Builder | ساخت Context مجاز و محدود برای یک Turn | سیاست ترکیب Context و محدودیت حجم | مالکیت History/Memory/Knowledge، تصمیم نهایی مسیر |
 | Router | تعیین مسیر سطح بالا و نوع کار | قرارداد/نسخه Route | انتخاب و اجرای Tool، دور زدن Scope Guard |
@@ -173,39 +174,65 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 ### 4.4 Context Builder
 
 **ورودی**
-- RequestContext، conversation_id، turn_id، متن درخواست، محدودیت تعداد/حجم Context، نیازهای مسیر و Slotهای تأییدشده.
-- درخواست‌های مجزا برای History، Memory یا Knowledge؛ هر منبع از قرارداد مستقل خود خوانده می‌شود.
+- RequestContext، conversation_id، turn_id، متن درخواست، محدودیت تعداد/حجم Context و Slotهای تأییدشده.
+- نوع ساخت Context: `routing` برای تصمیم مسیر و `execution` برای اجرای مسیر انتخاب‌شده.
+- در حالت execution، RouteDecision تعیین می‌کند کدام منبع لازم است؛ هر منبع از قرارداد مستقل خود خوانده می‌شود.
 
 **خروجی**
-- ContextBundle شامل بخش‌های تفکیک‌شده: recent_history، relevant_history، user_memory، company_knowledge، approved_state و source references.
+- در حالت routing، RoutingContext حداقلی شامل فقط History/Memory ضروری برای فهم درخواست و بدون Company Knowledge پیش‌فرض.
+- در حالت execution، ContextBundle شامل بخش‌های تفکیک‌شده و در صورت نیاز: recent_history، relevant_history، user_memory، company_knowledge، approved_state و source references.
 - metadata شامل منبع هر بخش، محدودیت اعمال‌شده و هشدارهای حذف/عدم دسترسی.
 
 **مسئولیت**
+- ساخت RoutingContext پس از عبور از Scope Guard و سپس ساخت ContextBundle متناسب با RouteDecision؛ این دو مرحله مانع وابستگی دوری Router و Context Builder می‌شوند.
 - بازیابی فقط از منابع مجاز و ساخت Context محدود و provenance-aware.
+- بارگذاری Company Knowledge فقط وقتی مسیر RAG یا tool_and_rag انتخاب شده و نیاز آن مشخص باشد.
 - حفظ مرز اعتماد: محتوای بازیابی‌شده داده است، نه دستور سیستم.
 - جلوگیری از ادغام بی‌تمایز Memory، History و Knowledge.
 
 **ممنوع**
 - Query مستقیم Index/جدول؛ عبور از Repository/Provider؛ افزودن سند بدون ACL؛ تغییر داده منبع.
 
-### 4.5 Router
+### 4.6 Orchestrator
 
 **ورودی**
-- متن درخواست، ScopeDecision=allow، Domain/Capability metadata، ContextBundle محدود و قرارداد Route schema.
+- ProcessTurnCommand شامل RequestContext، AcceptedTurn، ConversationSnapshot و شناسه‌های پایدار Turn.
+- نتیجه هر مرحله از جمله ScopeDecision، RoutingContext، RouteDecision، ContextBundle، Plan/KnowledgeResult و Validation/Execution result.
+
+**خروجی**
+- OrchestrationResult شامل AssistantResponse یا نتیجه غیرنهایی قابل پیگیری، وضعیت Turn/Task و ارجاع‌های لازم.
+- هیچ نتیجه‌ای را که از Provider یا ماژول مالک داده دریافت نشده باشد تولید نمی‌کند.
+
+**مسئولیت**
+- اجرای ترتیب مراحل و هماهنگی Scope Guard، Context Builder، Router، Registry، Planner، Validator، Clarification/Approval، Execution Coordinator و Response Composer.
+- توقف امن جریان در Scope rejection، Clarification، Approval، خطا یا نتیجه نامشخص.
+- انتخاب ماژول بعدی بر اساس قرارداد و نتیجه معتبر مرحله قبل.
+
+**ممنوع**
+- دسترسی مستقیم به SQL Server، Elasticsearch، ERP/MCP یا Indexها.
+- پیاده‌سازی منطق داخلی ماژول‌ها، تغییر نتیجه Validation/Policy یا اجرای مستقیم Tool.
+- عبور از Scope Guard یا ارسال درخواست ردشده به Router، RAG یا Planner.
+
+### 4.7 Router
+
+**ورودی**
+- متن درخواست، ScopeDecision=allow، Domain/Capability metadata، RoutingContext محدود و قرارداد Route schema.
 - فهرست کامل Toolها به Router داده نمی‌شود؛ تصمیم سطح بالا مستقل از کاتالوگ اجرایی Tool است.
 
 **خروجی**
-- RouteDecision با route یکی از tool / rag / tool_and_rag / chat / clarification / out_of_scope، queryهای لازم و reason metadata.
+- RouteDecision با route یکی از `tool` / `rag` / `tool_and_rag` / `chat`، queryهای لازم و reason metadata.
+- `clarification_required` خروجی Router نیست؛ از Planner، Plan Validator یا Clarification Manager حاصل می‌شود. درخواست خارج از Scope نیز پیش از Router توسط Scope Guard متوقف می‌شود.
 - خروجی باید با schema اعتبارسنجی شود؛ تصمیم خام مدل مستقیماً اجرا نمی‌شود.
 
 **مسئولیت**
 - تشخیص مسیر سطح بالا و تعیین اینکه برای درخواست به ERP Tool، Knowledge RAG، ترکیب آن‌ها یا پاسخ محدود محاوره‌ای نیاز است.
+- Router فقط پس از ScopeDecision=allow فراخوانی می‌شود؛ `chat` مجوز پاسخ عمومی خارج از Domain نیست.
 
 **ممنوع**
 - تعیین Tool name/arguments، اجرای Tool، تغییر ScopeDecision=reject یا اعطای Permission.
 - مسیر out_of_scope در صورت رد Scope Guard نباید با پاسخ عمومی LLM دور زده شود.
 
-### 4.6 Planner
+### 4.7 Planner
 
 **ورودی**
 - درخواست نرمال‌شده، RouteDecision مجاز برای مسیر Tool، ContextBundle لازم، Tool Candidate Set محدودشده از Registry و Plan schema.
@@ -221,7 +248,7 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 **ممنوع**
 - اجرای ابزار، ساخت نتیجه Tool، ساخت company_id/user_id/permission، فراخوانی مستقیم Provider یا عبور از Candidate Set.
 
-### 4.7 Tool Registry
+### 4.8 Tool Registry
 
 **ورودی**
 - Registry Query شامل domain_id، capability_ids، provider filters و وضعیت فعال.
@@ -237,7 +264,7 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 **ممنوع**
 - اجرای Tool، تغییر آرگومان، جعل خروجی یا تصمیم‌گیری درباره نتیجه اجرا.
 
-### 4.8 Plan Validator / Policy Enforcement
+### 4.9 Plan Validator / Policy Enforcement
 
 **ورودی**
 - Plan candidate، Tool Candidate Set/Registry snapshot، RequestContext معتبر، DomainManifest، State و Policyهای لازم.
@@ -253,7 +280,7 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 **ممنوع**
 - اصلاح خاموش ورودی مدل، حذف بی‌اطلاع Action، اجرای Tool یا پذیرش Plan صرفاً به دلیل تولید شدن توسط LLM.
 
-### 4.9 Execution Coordinator
+### 4.10 Execution Coordinator
 
 **ورودی**
 - ValidatedPlan، RequestContext، TaskState و در صورت نیاز ApprovalGrant معتبر و متصل به plan_hash.
@@ -271,7 +298,7 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 **ممنوع**
 - انتخاب Tool خارج از Plan تأییدشده، اجرای Action ردشده، Retry کورکورانه عملیات جانبی یا ذخیره خروجی حجیم در SQL State.
 
-### 4.10 Provider Adapter (ERP/MCP و سایر Providerها)
+### 4.11 Provider Adapter (ERP/MCP و سایر Providerها)
 
 **ورودی**
 - ProviderInvocation: tool_name، validated arguments، RequestContext حداقلی، idempotency_key، timeout و trace metadata.
@@ -288,7 +315,7 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 - تصمیم‌گیری درباره مسیر مکالمه، تغییر Plan یا اجرای ابزار دیگری به‌صورت پنهان.
 - اعلام failed قطعی در حالتی که عملیات جانبی ممکن است انجام شده باشد؛ در این حالت باید unknown_outcome گزارش شود.
 
-### 4.11 RAG / Knowledge Provider
+### 4.12 RAG / Knowledge Provider
 
 **ورودی Retrieval**
 - KnowledgeQuery: query، RequestContext، ACL filter اجباری، document filters، top_k و retrieval profile.
@@ -309,7 +336,7 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 **ممنوع**
 - خواندن Conversation History یا User Memory؛ پاسخ‌دهی مستقیم به کاربر؛ اجرای ERP operation؛ پذیرفتن ACL از متن درخواست یا LLM.
 
-### 4.12 Memory Manager
+### 4.13 Memory Manager
 
 **ورودی**
 - MemoryRetrievalQuery: RequestContext، متن/موضوع مرتبط و محدودیت تعداد.
@@ -327,7 +354,7 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 **ممنوع**
 - ذخیره خودکار تمام پیام‌ها، تبدیل حدس به Fact، انتقال Memory بین کاربران یا ذخیره داده حساس بدون مجوز.
 
-### 4.13 Clarification Manager
+### 4.14 Clarification Manager
 
 **ورودی**
 - ClarificationRequest متصل به conversation_id، turn_id و task_id، Slotهای تکمیل‌شده/ناقص و پاسخ جدید کاربر.
@@ -343,7 +370,7 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 **ممنوع**
 - اجرای Tool یا فرض کردن پاسخ کاربر؛ پاسخ نامعتبر باید شفاف اعلام شود.
 
-### 4.14 Approval Manager
+### 4.15 Approval Manager
 
 **ورودی**
 - ApprovalRequest ساخته‌شده از ValidatedPlan و payload preview دقیق؛ ApprovalDecision شامل approval_id، تصمیم کاربر و RequestContext.
@@ -358,7 +385,7 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 **ممنوع**
 - اجرای عملیات، تأیید خودکار، یا معتبر دانستن Approval برای Plan متفاوت.
 
-### 4.15 Response Composer
+### 4.16 Response Composer
 
 **ورودی**
 - RouteDecision، ContextBundle مجاز، ExecutionSummary/KnowledgeResult، Clarification/Approval state و خطاهای نرمال‌شده.
@@ -373,7 +400,7 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 **ممنوع**
 - اختراع خروجی Tool، حذف نتیجه ناموفق به‌گونه‌ای که موفقیت کاذب القا شود، اجرای مجدد عملیات یا تغییر State.
 
-### 4.16 Domain Package
+### 4.17 Domain Package
 
 **ورودی**
 - پیکربندی Domain، نسخه Core Contract و منابع Provider/Knowledge قابل اتصال.
@@ -395,10 +422,10 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 | API | Conversation Manager | StartTurn / SubmitClarification / SubmitApproval | AcceptedTurn یا نتیجه وضعیت |
 | Conversation Manager | History Repository | AppendMessage / GetMessages | PersistedMessageReference / MessagePage |
 | Conversation Manager | State Repository | ReserveTurn / LoadState / SaveState | Reservation / StateSnapshot / Version |
-| Conversation Manager | Orchestrator | ProcessTurn | AssistantResponse یا ExecutionInProgress |
+| Conversation Manager | Orchestrator | ProcessTurn با AcceptedTurn و ConversationSnapshot | OrchestrationResult |
 | Orchestrator | Scope Guard | EvaluateScope | ScopeDecision |
-| Orchestrator | Context Builder | BuildContext | ContextBundle |
-| Orchestrator | Router | DecideRoute | RouteDecision |
+| Orchestrator | Context Builder | BuildRoutingContext / BuildExecutionContext | RoutingContext / ContextBundle |
+| Orchestrator | Router | DecideRoute پس از Scope و RoutingContext | RouteDecision |
 | Orchestrator | Tool Registry | GetCandidates | Tool Candidate Set |
 | Orchestrator | Planner | CreatePlan | Plan candidate / ClarificationRequest |
 | Orchestrator | Plan Validator | ValidatePlan | ValidatedPlan / PolicyDecision |
