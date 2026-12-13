@@ -1,6 +1,5 @@
 """SQL Server adapter for Conversation State."""
 
-from dataclasses import replace
 from typing import Optional
 
 from data_contracts.errors import RepositoryConflictError, RepositoryNotFoundError
@@ -77,7 +76,7 @@ class SqlServerConversationStateRepository(
             WHERE ConversationId = ? AND CompanyId = ? AND UserId = ? AND Version = ?
             """,
             (
-                state.domain_id, state.status.value, state.version, state.updated_at,
+                state.domain_id, state.status.value, state.version, sql_datetime(state.updated_at),
                 to_payload(state), state.conversation_id, access_context.company_id,
                 access_context.user_id, expected_version,
             ),
