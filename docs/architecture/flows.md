@@ -105,8 +105,12 @@ sequenceDiagram
     participant CM as Conversation Manager
     participant OR as Orchestrator
     participant SG as Scope Guard
+    participant CTX as Context Builder
+    participant RT as Router
+    participant REG as Tool Registry
+    participant PL as Planner
+    participant VAL as Plan Validator
     participant CL as Clarification Manager
-    participant LLM
     participant RESP as Response Composer
 
     U->>CM: درخواست ناقص/مبهم
@@ -114,31 +118,43 @@ sequenceDiagram
     CM->>OR: ProcessTurn + ConversationSnapshot
     OR->>SG: EvaluateScope
     SG-->>OR: allow
-    OR->>LLM: Understand request / build Plan candidate
-    LLM-->>OR: ClarificationRequest
-    OR->>CL: CreateClarification + validated slots
+    OR->>CTX: BuildRoutingContext
+    CTX-->>OR: RoutingContext
+    OR->>RT: DecideRoute
+    RT-->>OR: tool
+    OR->>CTX: BuildExecutionContext
+    CTX-->>OR: ContextBundle
+    OR->>REG: GetCandidates
+    REG-->>OR: Tool Candidate Set
+    OR->>PL: CreatePlan
+    PL-->>OR: Plan candidate with missing required slot
+    OR->>VAL: ValidatePlan
+    VAL-->>OR: clarification_required
+    OR->>CL: CreateClarification + preserved slots
     CL-->>OR: PendingClarification
     OR->>RESP: Compose clarification_required
     RESP-->>OR: AssistantResponse
     OR-->>CM: OrchestrationResult
-    CM->>CM: Persist Assistant Message / update Conversation State
+    CM->>CM: Persist Assistant Message / update State
     CM-->>U: Ask focused question
-    U->>CM: Answer clarification
-    CM->>CM: Reserve new Turn / persist User Message
-    CM->>CL: ResolveClarification with RequestContext
-    CL-->>CM: Resolution + merged slots
-    CM->>OR: Resume with accumulated context
-    OR->>SG: Re-check scope for resumed request
+
+    U->>CM: Answer clarification in a new Turn
+    CM->>CM: Reserve Turn / persist User Message
+    CM->>OR: ResumeTurn + ConversationSnapshot
+    OR->>SG: Re-check scope
     SG-->>OR: allow
-    OR->>LLM: Re-plan with resolved slots
+    OR->>CL: ResolveClarification with RequestContext
+    CL-->>OR: Resolution + merged slots
+    OR->>PL: Re-plan with resolved slots
 ```
 
 قواعد:
 1. پاسخ سؤال تکمیلی با Conversation و Turn قبلی مرتبط است.
-2. اطلاعات قبلی پاک نمی‌شود.
+2. اطلاعات قبلی پاک نمی‌شود؛ پاسخ جدید فقط Slotهای مرتبط را تکمیل/اصلاح می‌کند.
 3. تا وقتی Slot ضروری تکمیل نشده، هیچ Action وابسته‌ای اجرا نمی‌شود.
-4. اگر پاسخ کاربر همچنان مبهم بود، سؤال دقیق‌تری پرسیده می‌شود.
+4. اگر پاسخ کاربر همچنان مبهم بود، Clarification جدید با اتصال به State قبلی ایجاد می‌شود.
 5. اگر کاربر موضوع را عوض کرد، State قبلی باید حفظ یا صریحاً لغو/تعلیق شود؛ نباید بی‌صدا روی درخواست جدید اعمال شود.
+6. Conversation Manager پیام‌ها و Conversation State را هماهنگ می‌کند؛ Clarification Manager مالک چرخه Clarification است و هیچ‌کدام مستقیماً Repository داخلی دیگری را دور نمی‌زنند.
 
 ## 3. چرخه اجرای چند ابزار
 
@@ -191,7 +207,8 @@ sequenceDiagram
     UI-->>U: Show exact operation preview
     U->>UI: Approve / Reject
     UI->>CM: Submit approval_id + decision
-    CM->>AP: ResolveApproval with RequestContext
+    CM->>OR: SubmitApproval with RequestContext
+    OR->>AP: ResolveApproval
     AP-->>OR: ApprovalGrant / Rejection after plan hash check
     alt Approved and unchanged
         OR->>EX: Execute approved action
@@ -199,7 +216,8 @@ sequenceDiagram
         P-->>EX: Result
         EX-->>OR: ExecutionResult
     else Rejected, expired or changed
-        OR-->>UI: Do not execute
+        OR-->>CM: Do not execute
+        CM-->>UI: AssistantResponse
     end
 ```
 
@@ -208,7 +226,7 @@ sequenceDiagram
 - Plan و Arguments پس از تأیید نباید تغییر کنند.
 - تأیید منقضی یا تکراری نباید دوباره اجرا شود.
 - Reject باعث لغو عملیات معلق می‌شود.
-- برای Create Ticket، Preview باید حداقل عنوان، شرح، دسته‌بندی و فیلدهای اجباری واقعی سیستم را نشان دهد.
+- در MVP، Preview فقط برای عملیات واقعی ERP که طبق ToolDefinition نیازمند تأیید هستند ساخته می‌شود؛ Create Ticket پس از ورود به Stage 6 مشمول همین قاعده خواهد بود.
 - ابزارهای صرفاً Read به‌طور پیش‌فرض Confirmation نمی‌خواهند؛ سیاست نهایی بر اساس ToolDefinition است.
 
 ## 5. Ticketing MCP و RAG دوره‌ای (خارج از MVP — Stage 6)
