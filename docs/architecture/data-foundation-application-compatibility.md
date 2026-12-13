@@ -21,10 +21,10 @@ The first implementation slice (Data Contracts) is recorded here. No claim is ma
 | History semantic retrieval | No repository method | Lexical/Semantic/Hybrid ranked search with owner filters | Contract added | Implement in Elasticsearch History adapter |
 | Message idempotency | append_message accepted a key but return/duplicate semantics were unspecified | Same key + same immutable payload returns existing record; mismatch conflicts | Contract clarified | Implement and test in Elasticsearch adapter |
 | Memory idempotency | upsert accepted a key but return/duplicate semantics were unspecified | Deterministic replay and conflict behavior | Contract clarified | Implement and test in Elasticsearch Memory adapter |
-| SQL Conversation State | SQL Server adapter + CAS | Owner-scoped reads/writes and optimistic concurrency | Partially implemented | Expand adapter contract tests and live SQL Server tests |
-| SQL Task State | SQL Server adapter + CAS | Owner-scoped persistence and optimistic concurrency | Partially implemented | Expand adapter contract tests and live SQL Server tests |
-| SQL Clarification | SQL Server adapter + CAS and pending uniqueness | One pending clarification per conversation | Partially implemented | Expand adapter contract tests and live SQL Server tests |
-| SQL Approval | SQL Server adapter + PlanHash | Approval bound to exact plan snapshot | Partially implemented | Expand adapter contract tests and live SQL Server tests |
+| SQL Conversation State | SQL Server adapter + CAS | Owner-scoped reads/writes and optimistic concurrency | Adapter present; expanded unit/live tests authored | Run focused unit suite and opt-in live SQL Server suite |
+| SQL Task State | SQL Server adapter + CAS | Owner-scoped persistence and optimistic concurrency | Adapter present; expanded unit/live tests authored | Run focused unit suite and opt-in live SQL Server suite |
+| SQL Clarification | SQL Server adapter + CAS and pending uniqueness | One pending clarification per conversation | Adapter present; expanded unit/live tests authored | Run focused unit suite and opt-in live SQL Server suite |
+| SQL Approval | SQL Server adapter + PlanHash | Approval bound to exact plan snapshot | Adapter present; expanded unit/live tests authored | Run focused unit suite and opt-in live SQL Server suite |
 | Elasticsearch History | No production adapter yet | Independent repository/index/mapping/lifecycle | Not implemented | Stage 2 implementation |
 | Elasticsearch User Memory | No production adapter yet | Independent repository/index/mapping/lifecycle | Not implemented | Stage 2 implementation |
 | Company Knowledge / RAG | Existing Chroma implementation | Elasticsearch-backed RAG with independent ACL and lifecycle | Legacy implementation | Stage 3 migration; do not mix with History/Memory adapters |
@@ -71,6 +71,31 @@ The idempotency key is distinct from `message_id`. It is scoped by owner and log
 - [ ] Run the focused contract tests locally.
 - [ ] Review and align any existing consumers before implementing adapters.
 
+## SQL Server adapter test slice — authored, awaiting execution
+
+The SQL Server contract test file now covers all four repositories:
+- owner mismatch is rejected before SQL execution;
+- Conversation State and Task State updates include owner and expected-version predicates;
+- Clarification and Approval resolution use pending-state compare-and-swap;
+- Approval resolution remains bound to PlanHash;
+- stale/concurrent updates produce RepositoryConflictError.
+
+An opt-in live integration test was added at `test/integration/test_sql_server_data_foundation.py`. It exercises CRUD, cross-user read isolation, and two competing writers against a real SQL Server database. It is skipped unless `PERSIS_AI_SQLSERVER_DSN` is set.
+
+Focused unit command:
+
+```powershell
+pytest -q test/test_data_contracts.py test/test_sql_server_repository_contracts.py test/test_sql_server_serialization.py
+```
+
+Before the live test, apply `sql/001_data_foundation.sql` to a dedicated test database, set `PERSIS_AI_SQLSERVER_DSN` to its ODBC connection string, then run:
+
+```powershell
+pytest -q test/integration/test_sql_server_data_foundation.py
+```
+
+The live test creates UUID-scoped records and deletes only those records. Do not point it at a production database.
+
 ## Next slices
 
 1. SQL Server Adapter Tests: complete FakePool/contract tests for all four repositories, including ownership, stale versions and competing updates; then run live SQL Server CRUD/concurrency tests.
@@ -83,4 +108,5 @@ The idempotency key is distinct from `message_id`. It is scoped by owner and log
 
 - Repository branch: `architecture/phase-0`
 - Data Contract code and focused unit tests were updated in this slice.
+- SQL Server FakePool tests were expanded for all four repositories; live SQL Server integration test was added.
 - Tests have not been executed by the GitHub repository update operation. Local execution is still required.
