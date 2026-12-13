@@ -229,7 +229,7 @@ sequenceDiagram
 - در MVP، Preview فقط برای عملیات واقعی ERP که طبق ToolDefinition نیازمند تأیید هستند ساخته می‌شود؛ Create Ticket پس از ورود به Stage 6 مشمول همین قاعده خواهد بود.
 - ابزارهای صرفاً Read به‌طور پیش‌فرض Confirmation نمی‌خواهند؛ سیاست نهایی بر اساس ToolDefinition است.
 
-## 5. Ticketing MCP و RAG دوره‌ای (خارج از MVP — Stage 6)
+## 5. Ticketing MCP و RAG دوره‌ای (توسعه آتی؛ خارج از MVP)
 
 ### عملیات زنده
 - Search/Read/History از Ticketing MCP پس از ورود به Stage 6
