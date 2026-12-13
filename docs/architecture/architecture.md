@@ -45,7 +45,7 @@ Infrastructure
   Elasticsearch (History / Memory / Knowledge)
   SQL Server (Conversation / Task / Clarification / Approval State)
   ERP Provider (current MCP adapter)
-  Ticketing Provider (Stage 6; outside MVP)
+  Ticketing Provider (future extension; outside MVP)
   RAG ingestion / retrieval pipeline
   File storage
   Logging / tracing
@@ -164,7 +164,7 @@ Infrastructure
 - Purchase
 - Knowledge
 - Marketing و Inventory در توسعه‌های بعدی
-- Ticketing فقط در Stage 6 و به‌عنوان Integration مستقل؛ خارج از MVP
+- Ticketing فقط به‌عنوان Integration مستقل در توسعه آتی؛ خارج از MVP
 
 این Capabilityها Tool Group، قواعد، Workflow و Context تخصصی خود را دارند؛ اما در نسخه اول Agent یا Orchestrator مستقل نیستند. Orchestrator مرکزی آن‌ها را در چارچوب Domain فعال هماهنگ می‌کند.
 
