@@ -27,7 +27,7 @@ class SqlServerTaskStateRepository(SqlServerRepositoryBase, TaskStateRepository)
                 (
                     task.task_id, task.conversation_id, task.company_id,
                     task.user_id, task.status.value, task.version,
-                    task.updated_at, to_payload(task),
+                    sql_datetime(task.updated_at), to_payload(task),
                 ),
             )
         except Exception as exc:
