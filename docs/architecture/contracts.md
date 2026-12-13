@@ -1,27 +1,27 @@
 # مدل‌ها و قراردادهای بین لایه‌ای
 
-نسخه: 0.3.0  
-وضعیت: بازبینی قراردادهای Data Foundation
+نسخه: 0.4.0  
+وضعیت: بازبینی نهایی Stage 0
 
 این سند قرارداد مفهومی و زبان‌مستقل را مشخص می‌کند. نام فیلدها و Enumها می‌توانند در پیاده‌سازی Python به همین شکل استفاده شوند؛ جزئیات نهایی پس از بازبینی تأیید می‌شود.
 
 ## 1. قراردادهای پایه
 
-### 1.1 UserContext
+### 1.1 RequestContext
 
-زمینه کاربر در طول یک درخواست:
+زمینه معتبر درخواست در طول یک Turn؛ این نام با قرارداد بین‌ماژولی و Data Foundation یکسان است:
 
 | فیلد | نوع مفهومی | توضیح |
 |---|---|---|
-| user_id | string | شناسه کاربر؛ فعلاً آزمایشی |
-| roles | string[] | نقش‌های شبیه‌سازی‌شده، در صورت نیاز تست |
-| tenant_ids | string[] | Tenantهای شبیه‌سازی‌شده |
+| company_id | string | شرکت فعال معتبر؛ مرز مالکیت داده |
+| user_id | string | شناسه کاربر؛ در محیط فعلی ممکن است آزمایشی باشد |
+| roles | string[] | نقش‌های معتبر یا شبیه‌سازی‌شده در محیط تست |
 | branch_ids | string[] | شعبه‌های شبیه‌سازی‌شده |
 | department_ids | string[] | واحدهای شبیه‌سازی‌شده |
 | permissions | string[] | مجوزهای آزمایشی |
 | identity_source | enum | در نسخه فعلی `test` |
 
-**محدودیت:** این مدل در نسخه فعلی مرز معماری است، نه اثبات هویت. داده‌ای که از UI یا Request می‌آید معتبرسازی هویتی نشده است.
+**محدودیت:** در محیط فعلی identity_source برابر `test` است و این Context اثبات هویت Production نیست. company_id و user_id در Production باید از هویت و عضویت معتبر ساخته شوند؛ مقدار ارسالی مستقیم UI قابل اعتماد نیست.
 
 ### 1.2 Conversation
 
@@ -39,7 +39,7 @@
 |---|---|---|
 | message_id | UUID/string | شناسه پیام |
 | conversation_id | UUID/string | مکالمه مربوط |
-| role | enum | system/user/assistant/tool |
+| role | enum | user/assistant/tool؛ پیام‌های داخلی system به‌صورت پیش‌فرض در History ذخیره نمی‌شوند |
 | content | string یا structured content | محتوا |
 | created_at | datetime | زمان ثبت |
 | metadata | object | منبع، مدل، نوع پاسخ و غیره |
@@ -72,6 +72,7 @@ UI فقط با این قرارداد تصمیم می‌گیرد چه چیزی ن
 |---|---|---|
 | response_id | UUID/string | شناسه پاسخ |
 | conversation_id | UUID/string | شناسه مکالمه |
+| task_id | UUID/string? | شناسه Task برای پیگیری پردازش غیرنهایی |
 | status | enum | completed / clarification_required / confirmation_required / execution_in_progress / failed |
 | message | string | متن قابل نمایش |
 | clarification | ClarificationRequest? | سؤال و اطلاعات موردنیاز |
@@ -81,6 +82,7 @@ UI فقط با این قرارداد تصمیم می‌گیرد چه چیزی ن
 | execution | ExecutionSummary? | خلاصه اجرا |
 | error | ErrorInfo? | خطای استاندارد |
 | correlation_id | string | ردیابی درخواست |
+| schema_version | string | نسخه قرارداد پاسخ |
 
 پاسخ `clarification_required` نباید هم‌زمان نتیجه اجرای ابزاری را وانمود کند؛ پاسخ `confirmation_required` نیز به معنی اجرای عملیات نیست.
 
@@ -181,7 +183,7 @@ Tool Registry باید علاوه بر Schema، توضیحات معنایی قا
 | plan_id | string | Plan مربوط |
 | action_id | string | Action مربوط |
 | tool_name | string | ابزار |
-| status | enum | succeeded/failed/skipped/timed_out |
+| status | enum | succeeded/partial/failed/skipped/timed_out/unknown_outcome/needs_reconciliation |
 | output | object? | نتیجه ساختاریافته |
 | error | ErrorInfo? | خطای نرمال‌شده |
 | started_at / finished_at | datetime | زمان‌ها |
@@ -227,6 +229,11 @@ ContextDocument باید محتوا و Provenance را کنار هم نگه دا
 - create_or_update_state(state, expected_version)
 - reserve_turn(turn_reservation)
 - mark_message_persisted(conversation_id, turn_id, message_id, expected_version)
+
+### ClarificationRepository (SQL Server)
+- create_clarification(clarification)
+- load_pending_clarification(conversation_id, access_context)
+- resolve_clarification(clarification_id, resolution, expected_version)
 
 ### TaskStateRepository (SQL Server)
 - create_task(task)
