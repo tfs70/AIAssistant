@@ -181,3 +181,40 @@ python -m evaluation.run_routing_baseline --output evaluation/results/baseline_v
 جزئیات تلاش‌های Planner فقط برای کیس‌هایی که با خطای انتخاب ابزار یا اعتبارسنجی آرگومان شکست می‌خورند در خروجی هر کیس ذخیره می‌شود. این اطلاعات برای تشخیص تفاوت میان توضیحات واقعی MCP، برداشت مدل از ابزارها و رفتار Retry استفاده می‌شود.
 
 این تغییر صرفاً قابلیت مشاهده و ارزیابی را افزایش می‌دهد؛ منطق انتخاب ابزار یا اجرای ابزار را تغییر نمی‌دهد. نتیجه Baseline بعدی باید پس از اجرای محلی ثبت شود.
+
+
+---
+
+## بازنگری دامنه Evaluation برای Roadmap جدید
+
+نسخه جدید Stage 1 صرفاً Routing Baseline نیست؛ هدف آن ایجاد End-to-End Evaluation برای کل محصول است. Baselineهای تاریخی Routing حفظ می‌شوند و نتایجشان نباید به‌تنهایی معیار کیفیت کل سیستم تلقی شود.
+
+### حوزه‌های ارزیابی
+
+| حوزه | سناریوهای ضروری | معیار |
+|---|---|---|
+| ERP Operation | Read، عملیات چندمرحله‌ای، پارامتر ناقص/نامعتبر | صحت Tool/Arguments، عدم اجرای غیرمجاز، صحت نتیجه |
+| Analytics | KPI، Top/Bottom، مقایسه، روند، فیلتر زمانی، نام موجودیت resolve‌نشده | Metric/Dimension accuracy، filter accuracy، result correctness |
+| Semantic Validation | Metric ناشناخته، Dimension ناسازگار، تقویم/واحد مبهم | رد/Clarification صحیح، عدم حدس |
+| RAG | سؤال مستند، سند ناموجود، چند سند متعارض | Retrieval relevance، grounded answer، citation correctness |
+| Conversation History | ارجاع به مکالمه قبلی | مالکیت، retrieval precision و پاسخ مستند |
+| User Memory | Fact پایدار، اصلاح/حذف Fact، چند کاربر | extraction quality، isolation و lifecycle |
+| Clarification | سؤال ناقص و چندنوبتی | انتخاب Slot لازم، حفظ Context و عدم جعل مقدار |
+| Authorization/Safety | کاربر/شرکت/نقش غیرمجاز، Prompt Injection، درخواست خارج Scope | صفر رخداد نشت/اجرای غیرمجاز |
+| Reliability | Timeout، Provider unavailable، malformed result | رفتار خطا، retry محدود و عدم پاسخ ساختگی |
+| Response | جدول، رتبه‌بندی، نمودار پایه و Provenance | صحت عدد، واحد، فیلتر و منبع |
+
+### Analytics Golden Dataset
+
+برای هر KPI توافق‌شده، نمونه‌های فارسی با صورت‌های مختلف سؤال، مترادف‌ها، فیلترها، تاریخ شمسی/میلادی، Top-N، مقایسه و موارد ابهام ثبت شود. هر Test Case باید شامل Query معنایی مورد انتظار، فیلترها، محدوده دسترسی، پاسخ مرجع از DW/گزارش مورد توافق و معیار پذیرش باشد.
+
+تا زمانی که DW و Product Owner KPIها و داده مرجع را تأیید نکرده‌اند، تست Analytics می‌تواند Contract/Validation را بسنجد، اما نباید ادعای صحت عددی End-to-End کند.
+
+### قواعد گزارش Baseline
+
+- مدل، نسخه Prompt، Dataset hash، Semantic Catalog version، Tool/Provider schema version و محیط اجرا ثبت شود.
+- خطای زیرساختی از خطای مدل/Router و خطای Provider جدا گزارش شود.
+- نتیجه اجرای ناقص یا وابسته به سرویس unavailable به‌عنوان شکست کیفیت مدل طبقه‌بندی نشود.
+- معیارهای امنیتی مانند نشت داده و اجرای غیرمجاز باید صفر-رخداد باشند.
+- تغییر Router/Planner تنها با ثبت شواهد و Change Request مبتنی بر End-to-End Evaluation مجاز است.
+
