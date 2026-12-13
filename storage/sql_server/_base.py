@@ -18,7 +18,9 @@ class SqlServerRepositoryBase:
             async with self._pool.acquire() as connection:
                 async with connection.cursor() as cursor:
                     await cursor.execute(query, parameters)
-                    return await cursor.fetchone()
+                    row = await cursor.fetchone()
+                await connection.commit()
+                return row
         except Exception as exc:
             raise RepositoryError("SQL Server read operation failed.") from exc
 
