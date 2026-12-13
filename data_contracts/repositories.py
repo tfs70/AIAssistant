@@ -4,6 +4,7 @@ All methods are scoped by a trusted AccessContext. Implementations must enforce
 company_id and user_id in the persistence query, not after loading the record.
 """
 
+from datetime import datetime
 from typing import Optional, Protocol, Sequence
 
 from data_contracts.models import (
@@ -29,6 +30,25 @@ class ConversationHistoryRepository(Protocol):
         self, conversation_id: str, access_context: AccessContext
     ) -> Optional[ConversationRecord]: ...
 
+    async def list_conversations(
+        self, access_context: AccessContext, limit: int,
+        before_created_at: Optional[datetime] = None,
+    ) -> Sequence[ConversationRecord]: ...
+
+    async def update_conversation(
+        self, conversation: ConversationRecord, access_context: AccessContext,
+        expected_version: int,
+    ) -> ConversationRecord:
+        """Compare-and-swap metadata update; deleted conversations remain soft-deleted."""
+        ...
+
+    async def delete_conversation(
+        self, conversation_id: str, access_context: AccessContext,
+        expected_version: int,
+    ) -> bool:
+        """Soft-delete only the caller-owned conversation."""
+        ...
+
     async def append_message(
         self, message: MessageRecord, access_context: AccessContext, idempotency_key: str
     ) -> None: ...
@@ -40,6 +60,10 @@ class ConversationHistoryRepository(Protocol):
 
 
 class UserMemoryRepository(Protocol):
+    async def search_user_memory(
+        self, query: str, access_context: AccessContext, limit: int
+    ) -> Sequence[MemoryRecord]: ...
+
     async def list_user_memory(
         self, access_context: AccessContext, limit: int
     ) -> Sequence[MemoryRecord]: ...
