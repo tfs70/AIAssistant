@@ -7,7 +7,7 @@ from data_contracts.models import AccessContext, TaskStateRecord
 from data_contracts.repositories import TaskStateRepository
 from storage.sql_server._base import (
     SqlServerRepositoryBase, is_unique_violation, validate_initial_version,
-    validate_next_version, validate_owner,
+    validate_next_version, validate_owner, sql_datetime,
 )
 from storage.sql_server._serialization import task_state_from_payload, to_payload
 
@@ -58,7 +58,7 @@ class SqlServerTaskStateRepository(SqlServerRepositoryBase, TaskStateRepository)
             WHERE TaskId = ? AND CompanyId = ? AND UserId = ? AND Version = ?
             """,
             (
-                task.status.value, task.version, task.updated_at, to_payload(task),
+                task.status.value, task.version, sql_datetime(task.updated_at), to_payload(task),
                 task.task_id, access_context.company_id, access_context.user_id,
                 expected_version,
             ),
