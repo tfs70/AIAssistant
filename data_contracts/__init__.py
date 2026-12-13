@@ -24,7 +24,6 @@ from data_contracts.models import (
     MessageRecord,
     MessageRole,
     MessageSearchResult,
-    RequestContext,
     TaskStateRecord,
     TaskStatus,
 )
@@ -63,7 +62,6 @@ __all__ = [
     "RepositoryError",
     "RepositoryNotFoundError",
     "RepositoryValidationError",
-    "RequestContext",
     "TaskStateRecord",
     "TaskStateRepository",
     "TaskStatus",
