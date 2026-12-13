@@ -45,12 +45,12 @@ sequenceDiagram
         OR->>RT: DecideRoute (no full Tool catalog)
         RT-->>OR: RouteDecision
 
+        OR->>CTX: BuildExecutionContext for selected Route
         opt RAG or tool_and_rag
-            OR->>CTX: BuildExecutionContext for Knowledge
             CTX->>RAG: RetrieveKnowledge with trusted ACL
             RAG-->>CTX: KnowledgeResult + Sources
-            CTX-->>OR: ContextBundle
         end
+        CTX-->>OR: ContextBundle (History/Memory and route-required Knowledge)
 
         opt tool or tool_and_rag
             OR->>REG: GetCandidates
