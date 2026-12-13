@@ -15,7 +15,7 @@ The first implementation slice (Data Contracts) is recorded here. No claim is ma
 | Area | Current implementation | Target contract | Status | Decision / next action |
 |---|---|---|---|---|
 | AccessContext | Immutable company_id + user_id | Trusted ownership context passed to repositories | Compatible | Keep unchanged |
-| RequestContext | Not implemented | Application context containing AccessContext, correlation_id and configured domain_id | Implemented in Data Contracts | Propagate through Application Services in a later slice |
+| RequestContext | Not implemented | Application context containing AccessContext, correlation_id and configured domain_id | Implemented in Application Contracts | Propagate through Application Services in a later slice |
 | History message model | MessageRecord with stable message_id and sequence_no | Append-only message identity, separate operation idempotency key | Compatible after clarification | Keep model; enforce behavior in Elasticsearch adapter |
 | History ordered retrieval | get_messages with sequence cursor | Ordered conversation reconstruction | Compatible | Keep |
 | History semantic retrieval | No repository method | Lexical/Semantic/Hybrid ranked search with owner filters | Contract added | Implement in Elasticsearch History adapter |
@@ -61,7 +61,7 @@ The idempotency key is distinct from `message_id`. It is scoped by owner and log
 
 ## Acceptance criteria for the Data Contract slice
 
-- [x] RequestContext is separate from AccessContext.
+- [x] RequestContext is owned by the Application package and separate from AccessContext.
 - [x] Repository interfaces remain storage-agnostic.
 - [x] History search supports lexical, semantic and hybrid modes.
 - [x] History search returns ranked hits with message payload.
