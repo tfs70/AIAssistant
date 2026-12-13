@@ -1,7 +1,7 @@
 # بازبینی و بستن مرحله صفر — نیازمندی‌ها و معماری
 
 نسخه: 0.2.0  
-وضعیت: بازبینی انجام شده؛ قراردادهای Data Foundation تدوین شده؛ چند تصمیم معماری باز است  
+وضعیت: بازبینی فنی قراردادها انجام شده؛ در انتظار تأیید نهایی کاربر  
 شاخه: `architecture/phase-0`
 
 ## هدف این سند
@@ -97,7 +97,7 @@
 
 ### نیازمند تکمیل در قراردادها
 
-- تعریف دقیق UserContext مورد اعتماد و سازوکار ساخت آن از هویت ERP.
+- تعریف دقیق RequestContext مورد اعتماد و سازوکار ساخت آن از هویت ERP.
 - تفکیک Company/Workspace از User و تعیین قواعد عضویت کاربر در شرکت‌ها.
 - تعریف Permission Check برای هر Tool و هر نوع عملیات.
 - تعریف ACL سند: مالک، دامنه انتشار، نقش‌ها/گروه‌های مجاز و قواعد ارث‌بری.
@@ -109,22 +109,22 @@
 
 ## 5. وضعیت قراردادهای بین ماژولی
 
-سند `contracts.md` مدل‌های اصلی را پوشش می‌دهد، اما برای شروع پیاده‌سازی پایدار باید موارد زیر نیز دقیق شوند:
+بازبینی نهایی در `module-contracts.md` انجام شد: Orchestrator به‌عنوان ماژول هماهنگ‌کننده صریح شد، ترتیب Scope → Routing Context → Router → Execution Context مشخص شد، و مرز Clarification/Approval و Repositoryها با جریان‌ها هم‌تراز شد. Schemaهای زبان‌وابسته/Pydantic همچنان در Stage 2 از روی قراردادهای تثبیت‌شده پیاده‌سازی و با Contract Test بررسی می‌شوند.
 
 | قرارداد | وضعیت | تکمیل لازم |
 |---|---|---|
 | Incoming Chat Request | ناقص | user/conversation/message correlation، ورودی و کنترل تکرار |
-| UserContext | مفهومی | منبع اعتماد، Company/Workspace، نقش و مجوز معتبر |
+| RequestContext | مفهومی | منبع اعتماد، Company/Workspace، نقش و مجوز معتبر |
 | Conversation / Message | قرارداد تفصیلی تدوین شد | شناسه‌ها، ترتیب، مالکیت، append-only و idempotency در `data-foundation.md` |
 | ConversationState / TaskState | قرارداد تفصیلی تدوین شد | چرخه عمر، انقضا، version و کنترل هم‌زمانی در `data-foundation.md` |
-| AssistantResponse | اولیه | وضعیت‌های نهایی و غیرنهایی و شکل داده‌های ساختاریافته |
+| AssistantResponse | قرارداد مفهومی تکمیل شد | Schema اجرایی و serialization در Stage 2 |
 | Plan / PlanAction | اولیه | قواعد وابستگی، محدودیت تعداد Action، توقف و نتیجه جزئی |
 | ClarificationRequest | اولیه | اتصال به State/Slot و انقضا یا لغو درخواست |
 | ToolDefinition | اولیه | معنای ورودی/خروجی، Domain/Capability، Policy و نسخه |
-| ProviderResult | ناقص | قالب مشترک موفقیت، خطا، metadata و trace |
+| ProviderResult | قرارداد مفهومی تکمیل شد | Adapter mapping و تست Contract در Stage 4 |
 | ApprovalRequest | اولیه | اتصال قطعی به Plan hash، انقضا، تکرار و لغو |
 | ExecutionResult | اولیه | وضعیت هر Action، retry و نتیجه جزئی |
-| RAG Request/Result | ناقص | ACL filters، provenance، نسخه سند، صفحه و امتیاز |
+| RAG Request/Result | قرارداد مفهومی اولیه تکمیل شد | جزئیات Ingestion/Retrieval و Mapping در Stage 3 |
 | Memory Record | قرارداد تفصیلی تدوین شد | نوع Fact، provenance، confidence، اعتبار و چرخه عمر در `data-foundation.md` |
 | Error Contract | اولیه | کد پایدار، قابل retry بودن، پیام کاربر و جزئیات فنی |
 
