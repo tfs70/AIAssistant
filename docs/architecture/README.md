@@ -35,10 +35,13 @@
 ## اسناد
 
 - [بازنگری معماری، محدوده، Roadmap و RACI](./revised-architecture-and-scope.md)
+- [قراردادهای Semantic Engine و Analytics Provider](./analytics-contracts.md)
+- [ADR-002 — مرزبندی Semantic Engine و Analytics Provider](./decisions/ADR-002-semantic-analytics-boundary.md)
 - [Phase 1 — Evaluation Baseline & Test Strategy](../evaluation/phase-1-baseline.md)
 - [بازبینی و بستن مرحله صفر](./phase-0-review.md)
 - [قراردادهای Data Foundation](./data-foundation.md)
 - [قراردادهای بین ماژول‌ها](./module-contracts.md)
+- [تصمیم‌های معماری (ADR)](./decisions/)
 - [معماری و مسئولیت لایه‌ها](./architecture.md)
 - [مدل‌ها و قراردادهای بین لایه‌ای](./contracts.md)
 - [جریان‌های اصلی و ماشین وضعیت مکالمه](./flows.md)
