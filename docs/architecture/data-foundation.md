@@ -1,7 +1,7 @@
 # Data Foundation — قراردادهای داده و ذخیره‌سازی
 
-نسخه: 0.2.0  
-وضعیت: پیش‌نویس برای تأیید  
+نسخه: 0.3.0  
+وضعیت: قرارداد اجرایی Stage 2  
 مرحله: Stage 0 — Requirements & Architecture
 
 ## 1. هدف و محدوده
@@ -346,3 +346,47 @@ SQL Server برای Task State انتخاب شده چون این داده ترا
 - جدا کردن فیزیکی شرکت‌ها در Index یا Database می‌تواند بعداً یک تصمیم عملیاتی باشد؛ قراردادها نباید به Shared Index یا Dedicated Index وابسته باشند.
 - حتی اگر در یک Deployment فقط یک شرکت فعال باشد، حفظ این مرز در قراردادها مانع بازطراحی پرهزینه در آینده و یک لایه دفاعی اضافه است.
 
+
+
+## 17. نگاشت قرارداد اجرایی Python در Stage 2
+
+قراردادهای مستقل از Storage در Package زیر پیاده‌سازی می‌شوند:
+
+- `data_contracts.models`: مدل‌های immutable و مستقل از SDK/ORM
+- `data_contracts.repositories`: Protocolهای Repository
+- `data_contracts.errors`: خطاهای پایدار Repository
+
+### 17.1 قرارداد دسترسی
+
+تمام عملیات Repositoryهای State باید `AccessContext` معتبر دریافت کنند. این Context شامل `company_id` و `user_id` است و فقط توسط Application ساخته می‌شود. Adapter موظف است هر دو مقدار را در شرط Query اعمال کند؛ بارگذاری رکورد با شناسه و بررسی مالکیت پس از دریافت کافی نیست.
+
+### 17.2 کنترل هم‌زمانی
+
+- ایجاد State با `version=1` انجام می‌شود.
+- هر Update باید `expected_version` دریافت کند.
+- مقدار نسخه رکورد ورودی باید دقیقاً `expected_version + 1` باشد.
+- Update فقط در صورت تطابق هم‌زمان شناسه، company_id، user_id و نسخه انجام می‌شود.
+- اگر رکورد در محدوده دسترسی وجود نداشته باشد، `RepositoryNotFoundError` و اگر نسخه تغییر کرده یا کلید تکراری باشد، `RepositoryConflictError` صادر می‌شود.
+- Adapter نباید Conflict را با خواندن مجدد و overwrite خودکار حل کند؛ تصمیم Retry متعلق به Application است.
+
+### 17.3 Clarification و Approval
+
+- در هر Conversation حداکثر یک Clarification با وضعیت pending مجاز است.
+- Resolve کردن Clarification فقط با وضعیت pending و expected_version جاری ممکن است؛ پاسخ باید به message_id پیام کاربر ارجاع دهد.
+- Approval به snapshot دقیق Plan متصل است و `plan_hash` آن پس از ایجاد تغییر نمی‌کند.
+- تصمیم Approval فقط approve یا reject است؛ فقط رکورد pending قابل Resolve است.
+- هر دو جریان با Compare-and-Swap اجرا می‌شوند تا پاسخ تکراری یا هم‌زمان نتواند وضعیت را بازنویسی کند.
+
+### 17.4 مرز SQL State
+
+SQL Server فقط metadata قابل جست‌وجو، وضعیت، نسخه و JSON محدود State را نگه می‌دارد. متن کامل Message، محتوای کامل History، خروجی حجیم Tool و پاسخ نهایی در این مخزن قرار نمی‌گیرند. هر فراخوانی Repository یک تراکنش کوتاه مستقل است؛ هیچ فراخوانی LLM، ERP یا Elasticsearch داخل تراکنش SQL انجام نمی‌شود.
+
+### 17.5 خطاهای پایدار
+
+خطاهای Repository به این دسته‌ها محدود می‌شوند:
+- `RepositoryConflictError`: کلید تکراری یا نسخه منقضی
+- `RepositoryNotFoundError`: رکورد در محدوده مالکیت پیدا نشد
+- `RepositoryValidationError`: ورودی با قرارداد داده سازگار نیست
+- `RepositoryError`: خطای عمومی Persistence
+
+جزئیات خام Driver و Connection در خطای عمومی یا پاسخ UI افشا نمی‌شوند.
