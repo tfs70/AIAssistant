@@ -14,7 +14,10 @@ from data_contracts.models import (
     ClarificationRecord,
     ClarificationResolution,
     ClarificationStatus,
+    ConversationRecord,
     ConversationStateRecord,
+    MemoryRecord,
+    MessageRecord,
     ConversationStateStatus,
     TaskStateRecord,
     TaskStatus,
@@ -22,8 +25,10 @@ from data_contracts.models import (
 from data_contracts.repositories import (
     ApprovalRepository,
     ClarificationRepository,
+    ConversationHistoryRepository,
     ConversationStateRepository,
     TaskStateRepository,
+    UserMemoryRepository,
 )
 
 __all__ = [
@@ -36,6 +41,8 @@ __all__ = [
     "ClarificationRepository",
     "ClarificationResolution",
     "ClarificationStatus",
+    "ConversationHistoryRepository",
+    "ConversationRecord",
     "ConversationStateRecord",
     "ConversationStateRepository",
     "ConversationStateStatus",
@@ -43,7 +50,10 @@ __all__ = [
     "RepositoryError",
     "RepositoryNotFoundError",
     "RepositoryValidationError",
+    "MemoryRecord",
+    "MessageRecord",
     "TaskStateRecord",
     "TaskStateRepository",
     "TaskStatus",
+    "UserMemoryRepository",
 ]
