@@ -6,6 +6,8 @@ import pytest
 from data_contracts.errors import RepositoryConflictError, RepositoryNotFoundError
 from data_contracts.models import (
     AccessContext,
+    ConversationRecord,
+    ConversationStatus,
     ApprovalDecision,
     ApprovalStatus,
     ClarificationResolution,
@@ -24,6 +26,20 @@ def test_access_context_is_immutable_and_contains_both_ownership_dimensions():
 
     with pytest.raises(FrozenInstanceError):
         context.user_id = "user-2"
+
+
+def test_conversation_metadata_has_optimistic_version():
+    now = datetime.now(timezone.utc)
+    conversation = ConversationRecord(
+        conversation_id="conversation-1",
+        company_id="company-1",
+        user_id="user-1",
+        status=ConversationStatus.ACTIVE,
+        created_at=now,
+        updated_at=now,
+    )
+
+    assert conversation.version == 1
 
 
 def test_conversation_state_has_typed_status_and_optimistic_version():
