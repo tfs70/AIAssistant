@@ -2,7 +2,7 @@
 
 نسخه: 0.3.0  
 وضعیت: قرارداد اجرایی Stage 2  
-مرحله: Stage 0 — Requirements & Architecture
+مرحله: Stage 2 — Data & Memory Foundation
 
 ## 1. هدف و محدوده
 
@@ -76,10 +76,12 @@ Conversation نماینده یک رشته گفتگوی پایدار میان ی�
 | updated_at | datetime UTC | بله | آخرین تغییر metadata |
 | last_message_at | datetime UTC? | خیر | زمان آخرین پیام ثبت‌شده |
 | schema_version | string | بله | نسخه قرارداد |
+| version | integer | بله | نسخه metadata برای کنترل هم‌زمانی |
 
 ذخیره‌سازی:
 - Conversation metadata در Elasticsearch و جدا از اسناد Message نگهداری می‌شود (می‌تواند در Index مستقل یا نوع سند مستقل باشد).
 - SQL State با conversation_id به Conversation ارجاع می‌دهد؛ SQL مالک عنوان یا متن History نیست.
+- تغییر metadata و حذف منطقی Conversation با expected_version انجام می‌شود؛ حذف فیزیکی در قرارداد عمومی وجود ندارد.
 - دسترسی به Conversation با company_id و user_id یا مجوز مدیریتی معتبر محدود می‌شود.
 
 ## 5. Message Contract
@@ -413,3 +415,12 @@ SQL Server فقط metadata قابل جست‌وجو، وضعیت، نسخه و J
 - SQL Server ODBC Driver باید روی میزبان نصب باشد و DSN/Connection String از Configuration محیط تزریق شود؛ Connection String نباید در Repository یا Source Code قرار گیرد.
 
 این مرحله فقط Adapterهای State را پیاده می‌کند. History و User Memory همچنان فقط Port مستقل دارند و Adapter آن‌ها در مرحله بعد با Elasticsearch پیاده‌سازی می‌شود.
+
+
+### 17.6 تکمیل Portهای History و Memory
+
+- History Port علاوه بر ثبت و بازیابی پیام‌ها، ایجاد، دریافت، فهرست‌کردن، به‌روزرسانی metadata و حذف منطقی Conversation را پوشش می‌دهد.
+- تغییر metadata Conversation با expected_version انجام می‌شود تا عنوان یا وضعیت با Update هم‌زمان بازنویسی نشود.
+- Messageها append-only هستند؛ Repository عملیات Update یا Delete عمومی برای متن پیام ارائه نمی‌کند.
+- Memory Port هر دو عملیات جست‌وجوی معنایی/متنی و فهرست‌کردن Factهای فعال را ارائه می‌دهد؛ شکل Query و موتور جست‌وجو جزئیات Adapter است.
+- حذف Memory از طریق قرارداد Repository انجام می‌شود و Adapter موظف است آن را از نتایج Retrieval بعدی خارج کند.
