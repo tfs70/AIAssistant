@@ -1,52 +1,91 @@
 # جریان‌های اصلی سیستم
 
-نسخه: 0.1.0  
-وضعیت: پیش‌نویس
+نسخه: 0.2.0  
+وضعیت: بازبینی نهایی Stage 0
 
 ## 1. چرخه کامل درخواست عادی
+
+ترتیب زیر مرجع جریان اصلی MVP است. Scope Guard باید پیش از هر Retrieval یا فراخوانی LLM برای Routing/Planning اجرا شود.
 
 ```mermaid
 sequenceDiagram
     actor U as User
     participant UI
+    participant API as API / Application
     participant CM as Conversation Manager
-    participant CTX as Context & Memory
     participant OR as Orchestrator
+    participant SG as Scope Guard
+    participant CTX as Context Builder
+    participant RT as Router
     participant REG as Tool Registry
     participant LLM
     participant VAL as Plan Validator
-    participant EX as Executor
-    participant PR as Provider
+    participant EX as Execution Coordinator
+    participant PR as Provider Adapter
+    participant RAG as Knowledge Provider
     participant RESP as Response Composer
 
     U->>UI: پیام کاربر
-    UI->>CM: SendMessage
-    CM->>CM: Load/Create Conversation
-    CM->>CTX: Load history, state, memory
-    CTX-->>CM: Structured Context
-    CM->>OR: HandleTurn
-    OR->>REG: Retrieve candidate tools
-    REG-->>OR: Candidate ToolDefinitions
-    OR->>LLM: Context + candidates + output contract
-    LLM-->>OR: Structured Plan
-    OR->>VAL: Validate Plan
-    VAL-->>OR: Validated Plan
-    OR->>EX: Execute
-    EX->>PR: Invoke tool(s)
-    PR-->>EX: Provider results
-    EX-->>OR: ExecutionResults
-    OR->>RESP: Results + sources
-    RESP-->>CM: AssistantResponse
-    CM->>CM: Persist messages and state
-    CM-->>UI: AssistantResponse
+    UI->>API: ChatRequest
+    API->>CM: StartTurn + RequestContext
+    CM->>CM: Reserve Turn / load Conversation State
+    CM->>CM: Persist User Message in History
+    CM-->>API: AcceptedTurn + ConversationSnapshot
+    API->>OR: ProcessTurn
+    OR->>SG: EvaluateScope
+    SG-->>OR: ScopeDecision
+
+    alt Greeting
+        OR->>RESP: Compose greeting response
+    else Out of scope or scope clarification
+        OR->>RESP: Compose safe rejection / scope clarification
+    else Allowed request
+        OR->>CTX: BuildRoutingContext
+        CTX-->>OR: RoutingContext
+        OR->>RT: DecideRoute (no full Tool catalog)
+        RT-->>OR: RouteDecision
+
+        opt RAG or tool_and_rag
+            OR->>CTX: BuildExecutionContext for Knowledge
+            CTX->>RAG: RetrieveKnowledge with trusted ACL
+            RAG-->>CTX: KnowledgeResult + Sources
+            CTX-->>OR: ContextBundle
+        end
+
+        opt tool or tool_and_rag
+            OR->>REG: GetCandidates
+            REG-->>OR: Tool Candidate Set
+            OR->>LLM: Request + Context + candidates + Plan schema
+            LLM-->>OR: Plan candidate
+            OR->>VAL: ValidatePlan + Policy
+            VAL-->>OR: ValidatedPlan / Clarification / Approval / Reject
+            opt Validated Plan
+                OR->>EX: Execute
+                EX->>PR: Invoke validated Action(s)
+                PR-->>EX: ProviderResult
+                EX-->>OR: ExecutionSummary
+            end
+        end
+        OR->>RESP: Results + Sources + status
+    end
+
+    RESP-->>OR: AssistantResponse
+    OR-->>CM: OrchestrationResult
+    CM->>CM: Persist Assistant Message in History / finalize State
+    CM-->>API: AssistantResponse
+    API-->>UI: AssistantResponse
     UI-->>U: Display response
 ```
 
 قواعد:
-- اگر درخواست فقط دانشی باشد، Orchestrator می‌تواند مسیر RAG را انتخاب کند و نیازی به Tool ERP ندارد.
-- اگر داده زنده ERP یا Ticketing لازم باشد، از Provider عملیاتی استفاده می‌شود.
-- اگر هیچ Tool یا منبع مناسبی وجود ندارد، سیستم باید شفاف اعلام کند؛ نباید Tool مشابه اما نامرتبط را حدس بزند.
+- Conversation Manager مالک رزرو Turn، ترتیب پیام و هماهنگی History/State است؛ Orchestrator فقط از قرارداد آن استفاده می‌کند.
+- Scope Guard پیش از Context Retrieval، Router، Planner، RAG و Tool اجرا می‌شود. Greeting می‌تواند بدون فراخوانی مدل پاسخ داده شود.
+- Context Builder دو مرحله دارد: RoutingContext حداقلی پیش از Router و ContextBundle متناسب با Route پس از انتخاب مسیر. این تفکیک از وابستگی دوری Router و Context Builder جلوگیری می‌کند.
+- Router فهرست Toolها را دریافت نمی‌کند؛ انتخاب Tool فقط پس از Route و از طریق Registry/Planner انجام می‌شود.
+- Company Knowledge فقط برای مسیرهای نیازمند RAG بازیابی می‌شود؛ History، Memory و Knowledge از قراردادهای مستقل استفاده می‌کنند.
+- Clarification و Approval مسیرهای توقف امن هستند؛ تا زمان تکمیل/تأیید معتبر، Action وابسته اجرا نمی‌شود.
 - پاسخ نهایی فقط بر اساس خروجی واقعی Providerها و منابع قابل استناد ساخته می‌شود.
+- شکست جزئی Persistence یا Provider باید با وضعیت صریح مدیریت شود؛ نباید پاسخ تکمیل‌شده یا اجرای موفق کاذب اعلام شود.
 
 ## 2. چرخه Clarification
 
@@ -147,10 +186,10 @@ sequenceDiagram
 - برای Create Ticket، Preview باید حداقل عنوان، شرح، دسته‌بندی و فیلدهای اجباری واقعی سیستم را نشان دهد.
 - ابزارهای صرفاً Read به‌طور پیش‌فرض Confirmation نمی‌خواهند؛ سیاست نهایی بر اساس ToolDefinition است.
 
-## 5. Ticketing MCP و RAG دوره‌ای
+## 5. Ticketing MCP و RAG دوره‌ای (خارج از MVP — Stage 6)
 
 ### عملیات زنده
-- Search/Read/History از Ticketing MCP
+- Search/Read/History از Ticketing MCP پس از ورود به Stage 6
 - Create/Comment/Update فقط با ابزار واقعی و سیاست تأیید مناسب
 - نتیجه و وضعیت لحظه‌ای از Provider برمی‌گردد
 
