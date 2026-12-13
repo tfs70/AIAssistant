@@ -113,31 +113,30 @@
 
 | قرارداد | وضعیت | تکمیل لازم |
 |---|---|---|
-| Incoming Chat Request | ناقص | user/conversation/message correlation، ورودی و کنترل تکرار |
-| RequestContext | مفهومی | منبع اعتماد، Company/Workspace، نقش و مجوز معتبر |
+| ChatTurnCommand / RequestContext | قرارداد مفهومی تکمیل شد | Schema اجرایی، serialization و تست Contract در Stage 2؛ احراز هویت واقعی در Stage 8 |
 | Conversation / Message | قرارداد تفصیلی تدوین شد | شناسه‌ها، ترتیب، مالکیت، append-only و idempotency در `data-foundation.md` |
 | ConversationState / TaskState | قرارداد تفصیلی تدوین شد | چرخه عمر، انقضا، version و کنترل هم‌زمانی در `data-foundation.md` |
 | AssistantResponse | قرارداد مفهومی تکمیل شد | Schema اجرایی و serialization در Stage 2 |
-| Plan / PlanAction | اولیه | قواعد وابستگی، محدودیت تعداد Action، توقف و نتیجه جزئی |
-| ClarificationRequest | اولیه | اتصال به State/Slot و انقضا یا لغو درخواست |
-| ToolDefinition | اولیه | معنای ورودی/خروجی، Domain/Capability، Policy و نسخه |
+| Plan / PlanAction | قرارداد مفهومی تکمیل شد | سقف عددی Action و semantic validation بر اساس Toolهای واقعی در Stage 4 |
+| ClarificationRequest | قرارداد مفهومی تکمیل شد | Schema اجرایی، انقضا و رفتار لغو در Stage 2/5 |
+| ToolDefinition | قرارداد مفهومی تکمیل شد | تکمیل metadata برای Toolهای واقعی در Stage 4 |
 | ProviderResult | قرارداد مفهومی تکمیل شد | Adapter mapping و تست Contract در Stage 4 |
-| ApprovalRequest | اولیه | اتصال قطعی به Plan hash، انقضا، تکرار و لغو |
-| ExecutionResult | اولیه | وضعیت هر Action، retry و نتیجه جزئی |
+| ApprovalRequest | قرارداد مفهومی تکمیل شد | Policy نهایی برای هر عملیات پس از فهرست Toolهای واقعی در Stage 4/5 |
+| ExecutionResult / ProviderResult | قرارداد مفهومی تکمیل شد | نگاشت خروجی Providerها و تست Contract در Stage 4 |
 | RAG Request/Result | قرارداد مفهومی اولیه تکمیل شد | جزئیات Ingestion/Retrieval و Mapping در Stage 3 |
 | Memory Record | قرارداد تفصیلی تدوین شد | نوع Fact، provenance، confidence، اعتبار و چرخه عمر در `data-foundation.md` |
-| Error Contract | اولیه | کد پایدار، قابل retry بودن، پیام کاربر و جزئیات فنی |
+| Error Contract | قرارداد مفهومی تکمیل شد | تکمیل Error Codeهای عملیاتی و Mapping Adapterها در Stage 2/4 |
 
 این جدول به معنی پیاده‌سازی همه قراردادها در یک مرحله نیست؛ هدف این است که مرز مسئولیت و شکل داده پیش از وابسته‌شدن ماژول‌ها به یکدیگر روشن باشد.
 
-## 6. تصمیم‌های زیرساختی باز
+## 6. تصمیم‌های زیرساختی تثبیت‌شده و موارد اجرایی باقی‌مانده
 
 | موضوع | وضعیت ثبت‌شده | اقدام لازم |
 |---|---|---|
 | PostgreSQL | برای این پروژه انتخاب نمی‌شود | SQL Server موجود برای داده‌های عملیاتی و State استفاده می‌شود |
 | Elasticsearch | انتخاب‌شده برای Conversation History، User Memory و Company Knowledge RAG؛ جست‌وجوی متنی و برداری | قراردادهای پایه در `data-foundation.md` تدوین شد؛ Mapping و Indexها در مراحل مربوط طراحی می‌شوند |
 | SQL Server | انتخاب‌شده برای Conversation State، Task State، Clarification و Approval State | کنترل تراکنش و هم‌زمانی در `data-foundation.md` تعریف شده است |
-| Chroma | Vector Store فعلی؛ جایگزینی با Elasticsearch در معماری هدف | مهاجرت/حذف Chroma فقط با برنامه و تست انجام شود |
+| Chroma | فقط در نمونه/پیاده‌سازی فعلی؛ مقصد معماری MVP Elasticsearch است | مهاجرت و حذف وابستگی فقط با Benchmark، Backfill و تست انجام شود |
 | فایل/Blob Storage | نیاز معماری مشخص، محصول/روش انتخاب نشده | تعیین در طراحی Ingestion |
 | LLM | مدل فعلی توسعه qwen3.5:4b | انتخاب Production بعد از Evaluation؛ فعلاً مانع بستن قراردادها نیست |
 | Embedding | مدل فعلی qwen3-embedding:0.6b | ثبت ابعاد، نسخه و قرارداد embedding در طراحی RAG |
