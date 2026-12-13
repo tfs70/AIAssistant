@@ -1,7 +1,4 @@
-"""Storage-independent data models.
-
-These models deliberately contain no SQLAlchemy, Elasticsearch, or provider types.
-"""
+"""Storage-independent models for the AI Assistant data foundation."""
 
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -33,6 +30,53 @@ class MemoryStatus(str, Enum):
     ACTIVE = "active"
     SUPERSEDED = "superseded"
     DELETED = "deleted"
+
+
+class ConversationStateStatus(str, Enum):
+    IDLE = "idle"
+    PROCESSING = "processing"
+    WAITING_CLARIFICATION = "waiting_clarification"
+    WAITING_APPROVAL = "waiting_approval"
+    FAILED = "failed"
+
+
+class TaskStatus(str, Enum):
+    CREATED = "created"
+    PLANNING = "planning"
+    WAITING_CLARIFICATION = "waiting_clarification"
+    WAITING_APPROVAL = "waiting_approval"
+    RUNNING = "running"
+    PARTIALLY_COMPLETED = "partially_completed"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+
+
+class ClarificationStatus(str, Enum):
+    PENDING = "pending"
+    RESOLVED = "resolved"
+    CANCELLED = "cancelled"
+    EXPIRED = "expired"
+
+
+class ApprovalStatus(str, Enum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    CANCELLED = "cancelled"
+    EXPIRED = "expired"
+
+
+class ApprovalDecision(str, Enum):
+    APPROVE = "approve"
+    REJECT = "reject"
+
+
+@dataclass(frozen=True)
+class ClarificationResolution:
+    values: Mapping[str, Any]
+    answered_by_message_id: str
+    resolved_at: datetime
 
 
 @dataclass(frozen=True)
@@ -92,7 +136,7 @@ class ConversationStateRecord:
     company_id: str
     user_id: str
     domain_id: str
-    status: str
+    status: ConversationStateStatus
     phase: str
     version: int
     updated_at: datetime
@@ -115,7 +159,7 @@ class TaskStateRecord:
     turn_id: str
     company_id: str
     user_id: str
-    status: str
+    status: TaskStatus
     version: int
     created_at: datetime
     updated_at: datetime
@@ -136,11 +180,11 @@ class ClarificationRecord:
     user_id: str
     question: str
     slot: str
-    status: str
+    status: ClarificationStatus
     version: int
     created_at: datetime
     expires_at: Optional[datetime] = None
-    resolution: Optional[Mapping[str, Any]] = None
+    resolution: Optional[ClarificationResolution] = None
 
 
 @dataclass(frozen=True)
@@ -152,9 +196,12 @@ class ApprovalRecord:
     user_id: str
     plan_id: str
     plan_hash: str
-    status: str
+    status: ApprovalStatus
     version: int
     created_at: datetime
     expires_at: datetime
     action_ids: tuple[str, ...] = ()
     summary: str = ""
+    decision: Optional[ApprovalDecision] = None
+    decided_at: Optional[datetime] = None
+    decided_by_user_id: Optional[str] = None
