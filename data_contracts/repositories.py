@@ -17,6 +17,39 @@ from data_contracts.models import (
 )
 
 
+class ConversationHistoryRepository(Protocol):
+    async def create_conversation(
+        self, conversation: ConversationRecord, access_context: AccessContext
+    ) -> None: ...
+
+    async def get_conversation(
+        self, conversation_id: str, access_context: AccessContext
+    ) -> Optional[ConversationRecord]: ...
+
+    async def append_message(
+        self, message: MessageRecord, access_context: AccessContext, idempotency_key: str
+    ) -> None: ...
+
+    async def get_messages(
+        self, conversation_id: str, access_context: AccessContext, limit: int,
+        before_sequence_no: Optional[int] = None,
+    ) -> Sequence[MessageRecord]: ...
+
+
+class UserMemoryRepository(Protocol):
+    async def list_user_memory(
+        self, access_context: AccessContext, limit: int
+    ) -> Sequence[MemoryRecord]: ...
+
+    async def upsert_user_memory(
+        self, memory: MemoryRecord, access_context: AccessContext, idempotency_key: str
+    ) -> None: ...
+
+    async def delete_user_memory(
+        self, memory_id: str, access_context: AccessContext
+    ) -> bool: ...
+
+
 class ConversationStateRepository(Protocol):
     async def get_state(
         self, conversation_id: str, access_context: AccessContext
