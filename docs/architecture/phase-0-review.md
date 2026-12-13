@@ -122,7 +122,7 @@
 | ToolDefinition | قرارداد مفهومی تکمیل شد | تکمیل metadata برای Toolهای واقعی در Stage 4 |
 | ProviderResult | قرارداد مفهومی تکمیل شد | Adapter mapping و تست Contract در Stage 4 |
 | ApprovalRequest | قرارداد مفهومی تکمیل شد | Policy نهایی برای هر عملیات پس از فهرست Toolهای واقعی در Stage 4/5 |
-| ExecutionResult / ProviderResult | قرارداد مفهومی تکمیل شد | نگاشت خروجی Providerها و تست Contract در Stage 4 |
+| ExecutionResult | قرارداد مفهومی تکمیل شد | نگاشت خروجی Actionها، retry و نتیجه جزئی در Stage 4 |
 | RAG Request/Result | قرارداد مفهومی اولیه تکمیل شد | جزئیات Ingestion/Retrieval و Mapping در Stage 3 |
 | Memory Record | قرارداد تفصیلی تدوین شد | نوع Fact، provenance، confidence، اعتبار و چرخه عمر در `data-foundation.md` |
 | Error Contract | قرارداد مفهومی تکمیل شد | تکمیل Error Codeهای عملیاتی و Mapping Adapterها در Stage 2/4 |
@@ -147,7 +147,7 @@
 - وضعیت اسناد معماری پس از تأیید باید از «پیش‌نویس» به «تأییدشده» تغییر کند.
 - در `README.md` اسناد مرحله صفر و وضعیت هرکدام به‌صورت یکپارچه معرفی شوند.
 - تناقض میان «عدم تغییر کد تا تأیید قراردادها» و تغییرات اجرایی قبلی باید رفع شود: تغییرات قبلی به‌عنوان کارهای آزمایشی/موجود ثبت شوند و از این پس تغییر معماری بدون ثبت تصمیم انجام نشود.
-- در `migration-map.md` ترتیب مهاجرت باید با ترتیب ۹ مرحله مصوب پروژه هماهنگ شود؛ ترتیب داخلی A تا G نباید جایگزین Roadmap اصلی شود.
+- در `migration-map.md` ترتیب مهاجرت با Roadmap نه‌مرحله‌ای مصوب هم‌تراز شد؛ Ticketing در Stage 6 باقی مانده است.
 - در `phase-1-baseline.md` نتایج تاریخی v9 و v10 و افت کیفیت v10 باید با فایل‌های واقعی Evaluation ثبت شوند؛ نتیجه قدیمی نباید به‌عنوان وضعیت فعلی یا معیار کل محصول معرفی شود.
 
 ## 8. معیار بستن مرحله صفر
