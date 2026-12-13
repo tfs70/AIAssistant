@@ -14,19 +14,6 @@ class AccessContext:
     user_id: str
 
 
-@dataclass(frozen=True)
-class RequestContext:
-    """Trusted context for one application request.
-
-    This is an application-layer contract. Repositories receive only the narrower
-    AccessContext so persistence adapters do not depend on application concerns.
-    """
-
-    access_context: AccessContext
-    correlation_id: str
-    domain_id: str
-
-
 class HistorySearchMode(str, Enum):
     LEXICAL = "lexical"
     SEMANTIC = "semantic"
