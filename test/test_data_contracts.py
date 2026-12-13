@@ -3,6 +3,8 @@ from datetime import datetime, timezone
 
 import pytest
 
+from application.context import RequestContext
+
 from data_contracts.errors import RepositoryConflictError, RepositoryNotFoundError
 from data_contracts.models import (
     AccessContext,
@@ -18,7 +20,6 @@ from data_contracts.models import (
     MessageRecord,
     MessageRole,
     MessageSearchResult,
-    RequestContext,
     TaskStatus,
 )
 
