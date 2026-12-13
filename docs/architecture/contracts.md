@@ -321,7 +321,7 @@ Capability واحد سازمان‌دهی و تخصص معنایی درون Doma
 - ToolDefinition.domain باید با Domain نصب‌شده تطبیق داشته باشد.
 - Tool Registry فقط ابزارهای Domain فعال را به Candidate Retrieval ارائه می‌کند.
 - ToolDefinition می‌تواند یک یا چند capability_id داشته باشد تا ابزارهای خرید، فروش و انبار تفکیک شوند.
-- UserContext در آینده می‌تواند Tenant/Workspace را حمل کند؛ در این فاز این فیلدها هویت یا مجوز واقعی ایجاد نمی‌کنند.
+- RequestContext در آینده می‌تواند Tenant/Workspace context را نیز حمل کند؛ در این فاز این فیلدها هویت یا مجوز واقعی ایجاد نمی‌کنند.
 
 ### 11.4 قرارداد Provider و Domain
 Domain Package نباید به MCP وابسته شود. بسته ToolDefinition و قرارداد داخلی را معرفی می‌کند؛ Integration Adapter آن را به MCP یا API واقعی نگاشت می‌کند. یک Domain می‌تواند Providerهای متفاوت داشته باشد، بدون تغییر Core.
