@@ -12,7 +12,10 @@ from data_contracts.models import (
     ApprovalRecord,
     ClarificationRecord,
     ClarificationResolution,
+    ConversationRecord,
     ConversationStateRecord,
+    MemoryRecord,
+    MessageRecord,
     TaskStateRecord,
 )
 
