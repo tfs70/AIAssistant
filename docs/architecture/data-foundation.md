@@ -390,3 +390,26 @@ SQL Server فقط metadata قابل جست‌وجو، وضعیت، نسخه و J
 - `RepositoryError`: خطای عمومی Persistence
 
 جزئیات خام Driver و Connection در خطای عمومی یا پاسخ UI افشا نمی‌شوند.
+
+
+## 18. پیاده‌سازی Adapterهای SQL Server در Stage 2
+
+پیاده‌سازی فعلی در مسیر `storage/sql_server` قرار دارد:
+
+| Adapter | قرارداد |
+|---|---|
+| `SqlServerConversationStateRepository` | `ConversationStateRepository` |
+| `SqlServerTaskStateRepository` | `TaskStateRepository` |
+| `SqlServerClarificationRepository` | `ClarificationRepository` |
+| `SqlServerApprovalRepository` | `ApprovalRepository` |
+
+- اتصال با Connection Pool مبتنی بر `aioodbc` انجام می‌شود؛ ساخت Pool در Composition Root است.
+- Adapterها فقط قراردادهای `data_contracts` را پیاده می‌کنند و SDK/ORM مدل عمومی ندارند.
+- فایل `sql/001_data_foundation.sql` جداول و Indexهای State را ایجاد می‌کند.
+- Payload JSON فقط snapshot محدود State است؛ ستون‌های شناسه، مالکیت، وضعیت و نسخه برای Query و Compare-and-Swap ساختاریافته‌اند.
+- تمام Queryهای خواندن و نوشتن با company_id و user_id محدود می‌شوند.
+- زمان‌ها در مدل UTC هستند و پیش از ارسال به ستون‌های datetime2 به UTC بدون timezone تبدیل می‌شوند؛ زمان کامل دارای offset در Payload JSON حفظ می‌شود.
+- هر عملیات مستقل در یک تراکنش کوتاه اجرا می‌شود؛ Connection پس از عملیات Read نیز Commit می‌شود تا Transaction باز به Pool برنگردد.
+- SQL Server ODBC Driver باید روی میزبان نصب باشد و DSN/Connection String از Configuration محیط تزریق شود؛ Connection String نباید در Repository یا Source Code قرار گیرد.
+
+این مرحله فقط Adapterهای State را پیاده می‌کند. History و User Memory همچنان فقط Port مستقل دارند و Adapter آن‌ها در مرحله بعد با Elasticsearch پیاده‌سازی می‌شود.
