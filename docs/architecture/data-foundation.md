@@ -56,7 +56,7 @@ Ticketing خارج از MVP است.
 
 قواعد:
 - کلیدهای ارتباطی در هر دو مخزن بدون تبدیل یا تولید مجدد استفاده می‌شوند.
-- company_id و user_id باید از UserContext معتبر ساخته شوند؛ مقدار ارسالی مستقیم UI قابل اعتماد نیست.
+- company_id و user_id باید از RequestContext معتبر ساخته شوند؛ مقدار ارسالی مستقیم UI قابل اعتماد نیست.
 - اگر ERP شناسه عددی دارد، Adapter آن را به یک شناسه قراردادی پایدار و بدون ابهام نگاشت می‌کند؛ مقدار اصلی ERP نیز در صورت نیاز به‌عنوان external_user_id نگهداری می‌شود.
 - هر سند Conversation/Message/Memory در Elasticsearch و هر ردیف State مرتبط در SQL باید company_id و user_id لازم برای اعمال فیلتر دسترسی را داشته باشد.
 - Message به Conversation و Turn متصل است؛ Task به Conversation و Turn متصل است؛ State با conversation_id کلید می‌خورد.
