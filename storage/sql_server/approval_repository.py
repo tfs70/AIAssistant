@@ -14,6 +14,7 @@ from data_contracts.repositories import ApprovalRepository
 from storage.sql_server._base import (
     SqlServerRepositoryBase, is_unique_violation, validate_initial_version,
     validate_owner,
+    sql_datetime,
 )
 from storage.sql_server._serialization import approval_from_payload, to_payload
 
@@ -37,8 +38,8 @@ class SqlServerApprovalRepository(SqlServerRepositoryBase, ApprovalRepository):
                 (
                     approval.approval_id, approval.conversation_id, approval.task_id,
                     approval.company_id, approval.user_id, approval.plan_hash,
-                    approval.status.value, approval.version, approval.created_at,
-                    approval.expires_at, to_payload(approval),
+                    approval.status.value, approval.version, sql_datetime(approval.created_at),
+                    sql_datetime(approval.expires_at), to_payload(approval),
                 ),
             )
         except Exception as exc:
