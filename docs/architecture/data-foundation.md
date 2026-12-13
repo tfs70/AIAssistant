@@ -1,6 +1,6 @@
 # Data Foundation — قراردادهای داده و ذخیره‌سازی
 
-نسخه: 0.3.0  
+نسخه: 0.4.0  
 وضعیت: قرارداد اجرایی Stage 2  
 مرحله: Stage 2 — Data & Memory Foundation
 
@@ -46,7 +46,7 @@ Ticketing خارج از MVP است.
 | company_id | سراسری در نصب | شرکت/مستأجر مالک داده |
 | user_id | سراسری در ERP یا نگاشت داخلی پایدار | مالک مکالمه و Memory |
 | conversation_id | سراسری | اتصال History در Elasticsearch به State در SQL |
-| message_id | سراسری | شناسه پایدار هر Message و کلید Idempotency |
+| message_id | سراسری | شناسه پایدار هر Message؛ مستقل از کلید Idempotency درخواست |
 | turn_id | در سطح نصب یکتا | یک نوبت ورودی کاربر و پاسخ متناظر |
 | task_id | سراسری | اجرای یک کار چندمرحله‌ای |
 | plan_id | سراسری | نسخه Plan تولیدشده |
@@ -90,7 +90,7 @@ Conversation نماینده یک رشته گفتگوی پایدار میان ی�
 
 | فیلد | نوع | الزامی | توضیح |
 |---|---|---:|---|
-| message_id | UUID | بله | شناسه پایدار و Idempotency key |
+| message_id | UUID | بله | شناسه پایدار و یکتای Message؛ کلید Idempotency در ورودی عملیات جداگانه است |
 | conversation_id | UUID | بله | مکالمه مربوط |
 | turn_id | UUID | بله | نوبت مربوط |
 | company_id | string | بله | فیلتر مالکیت |
@@ -112,6 +112,7 @@ Conversation نماینده یک رشته گفتگوی پایدار میان ی�
 - پیام Tool فقط در حد لازم برای فهم و بازیابی مکالمه ثبت می‌شود؛ خروجی حساس یا حجیم باید طبق سیاست Redaction/Truncation مدیریت شود.
 - محتوای کامل پیام در SQL ذخیره نمی‌شود.
 - درج مجدد یک message_id نباید سند تکراری بسازد؛ عملیات append باید Idempotent باشد.
+- کلید Idempotency به‌صورت جداگانه به عملیات append داده می‌شود و در محدوده company_id + user_id + conversation_id یکتا است؛ message_id شناسه رکورد است و جایگزین کلید عملیات نیست.
 
 ## 6. User Memory Contract
 
@@ -424,3 +425,90 @@ SQL Server فقط metadata قابل جست‌وجو، وضعیت، نسخه و J
 - Messageها append-only هستند؛ Repository عملیات Update یا Delete عمومی برای متن پیام ارائه نمی‌کند.
 - Memory Port هر دو عملیات جست‌وجوی معنایی/متنی و فهرست‌کردن Factهای فعال را ارائه می‌دهد؛ شکل Query و موتور جست‌وجو جزئیات Adapter است.
 - حذف Memory از طریق قرارداد Repository انجام می‌شود و Adapter موظف است آن را از نتایج Retrieval بعدی خارج کند.
+
+
+## 14. RequestContext و مرز اعتماد
+
+دو Context با مسئولیت‌های متفاوت تعریف می‌شوند:
+
+### AccessContext — قرارداد Data Access
+- company_id
+- user_id
+
+AccessContext فقط هویت مالک داده را حمل می‌کند. این Context باید توسط لایه احراز هویت/مجوز سمت سرور ساخته شود و تمام Repositoryهای History، Memory و State آن را برای اعمال فیلتر مالکیت دریافت می‌کنند. هیچ Repository نباید company_id یا user_id را از ورودی آزاد کاربر یا خروجی LLM بپذیرد.
+
+### RequestContext — قرارداد Application
+- access_context: AccessContext
+- correlation_id: شناسه ردیابی درخواست
+- domain_id: Domain فعال و پیکربندی‌شده برای نصب
+
+RequestContext در مرز Application ساخته می‌شود و در طول پردازش درخواست به سرویس‌های Application و Orchestrator منتقل می‌شود. domain_id از پیکربندی معتبر نصب می‌آید و نباید توسط UI یا LLM انتخاب یا بازنویسی شود.
+
+Repositoryها فقط AccessContext دریافت می‌کنند؛ وابستگی آن‌ها به correlation_id، domain_id، HTTP، Session یا جزئیات Application ممنوع است. اگر یک Adapter به correlation logging نیاز دارد، باید آن را از لایه instrumentation دریافت کند، نه اینکه قرارداد مالکیت داده را گسترش دهد.
+
+این دو Context مجوز جدید ایجاد نمی‌کنند؛ RequestContext حامل داده‌های معتبر ساخته‌شده پس از Authentication/Authorization است.
+
+## 15. قرارداد دقیق History Retrieval و Idempotency
+
+### 15.1 History Retrieval
+
+ConversationHistoryRepository دو مسیر بازیابی مستقل دارد:
+
+1. get_messages: بازیابی ترتیبی پیام‌های یک Conversation با cursor مبتنی بر sequence_no؛ این مسیر برای بازسازی تاریخچه مکالمه است.
+2. search_messages: بازیابی رتبه‌بندی‌شده برای یافتن مکالمات/پیام‌های مرتبط؛ این مسیر برای Conversation Retrieval و Context Assembly است.
+
+ورودی search_messages:
+- query: متن جست‌وجو؛ خالی یا whitespace-only رد می‌شود.
+- access_context: مالکیت معتبر؛ فیلتر company_id و user_id باید قبل از امتیازدهی/رتبه‌بندی اعمال شود.
+- limit: تعداد نتایج؛ باید مثبت و در سقف تنظیم‌شده Adapter باشد.
+- mode: lexical / semantic / hybrid؛ پیش‌فرض hybrid.
+- conversation_id: فیلتر اختیاری برای محدودکردن جست‌وجو به یک مکالمه متعلق به همان مالک.
+
+خروجی هر نتیجه:
+- message: MessageRecord
+- score: امتیاز رتبه‌بندی تولیدشده توسط Adapter؛ مقایسه score بین Adapterها یا نسخه‌های مختلف Index تضمین نمی‌شود.
+- matched_text: بخش منطبق/توضیح تطبیق، در صورت ارائه Provider.
+
+قواعد:
+- نتایج فقط شامل پیام‌های مجاز متعلق به همان company_id و user_id هستند.
+- فیلتر مالکیت باید در Query/Filter خود Elasticsearch اعمال شود، نه پس از دریافت نتایج.
+- پیام‌های متعلق به Conversation حذف‌شده یا پیام‌های خارج از سیاست Retention نباید بازیابی شوند.
+- جست‌وجوی semantic/hybrid باید از همان ACL و فیلترهای امنیتی جست‌وجوی lexical استفاده کند.
+- این API برای بازیابی معنایی مکالمات است و جایگزین get_messages برای بازسازی کامل و مرتب مکالمه نیست.
+
+### 15.2 Idempotency برای append_message
+
+ورودی:
+- MessageRecord
+- AccessContext
+- idempotency_key غیرخالی و پایدار برای همان عملیات منطقی
+
+محدوده یکتایی کلید:
+(company_id, user_id, conversation_id, idempotency_key)
+
+رفتار:
+- اولین درخواست معتبر، پیام را append کرده و MessageRecord ذخیره‌شده را برمی‌گرداند.
+- تکرار همان کلید با همان message_id و payload تغییرناپذیر یکسان، همان MessageRecord قبلی را برمی‌گرداند و سند جدید ایجاد نمی‌کند.
+- تکرار همان کلید با message_id یا payload متفاوت، RepositoryConflictError می‌دهد.
+- استفاده از message_id موجود با idempotency_key متفاوت، RepositoryConflictError می‌دهد.
+- درخواست با مالکیت ناسازگار، پیش از هر دسترسی/نوشتن به مخزن با RepositoryValidationError رد می‌شود.
+- Message پس از ثبت append-only است؛ idempotent retry مجوز ویرایش پیام نیست.
+
+### 15.3 Idempotency برای upsert_user_memory
+
+ورودی:
+- MemoryRecord
+- AccessContext
+- idempotency_key غیرخالی و پایدار
+
+رفتار:
+- اولین درخواست معتبر، رکورد حافظه را ثبت/به‌روزرسانی کرده و رکورد ذخیره‌شده را برمی‌گرداند.
+- تکرار همان کلید با همان memory_id و payload یکسان، همان رکورد را برمی‌گرداند.
+- استفاده مجدد از کلید با payload یا memory_id متفاوت، RepositoryConflictError می‌دهد.
+- upsert بر اساس normalized_key و سیاست supersede کردن Factهای قبلی، یک عملیات معنایی جدا از Idempotency است و نباید با retry یک درخواست اشتباه گرفته شود.
+
+### 15.4 خطاهای قراردادی
+
+- RepositoryValidationError: ورودی ناقص/نامعتبر، کلید خالی یا عدم تطابق مالکیت.
+- RepositoryConflictError: کلید Idempotency با payload متفاوت، شناسه تکراری ناسازگار یا تعارض نسخه.
+- RepositoryNotFoundError: فقط در عملیاتی که قرارداد آن صراحتاً نبود رکورد را خطا می‌داند؛ Get معمولی برای رکورد ناموجود None برمی‌گرداند.
