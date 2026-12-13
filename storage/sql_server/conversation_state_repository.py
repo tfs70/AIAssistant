@@ -12,6 +12,7 @@ from storage.sql_server._base import (
     validate_initial_version,
     validate_next_version,
     validate_owner,
+    sql_datetime,
 )
 from storage.sql_server._serialization import conversation_state_from_payload, to_payload
 
@@ -52,7 +53,7 @@ class SqlServerConversationStateRepository(
                 (
                     state.conversation_id, state.company_id, state.user_id,
                     state.domain_id, state.status.value, state.version,
-                    state.updated_at, to_payload(state),
+                    sql_datetime(state.updated_at), to_payload(state),
                 ),
             )
         except Exception as exc:
