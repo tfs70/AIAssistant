@@ -137,3 +137,33 @@
 - Domain Package نباید منطق تراکنشی Conversation/Planning/Execution را کپی کند.
 - Provider Adapter نباید قواعد تخصصی کسب‌وکار را در خود پنهان کند.
 - هر Domain باید Evaluation Dataset مستقل داشته باشد؛ موفقیت در ارزیابی پخش تضمین‌کننده کیفیت در بیمه نیست.
+
+
+---
+
+## 7. اصلاح Roadmap و ترتیب مهاجرت (جایگزین ترتیب مرحله‌ای قدیمی)
+
+این بخش بر جدول‌ها و ترتیب‌های قبلی مهاجرت اولویت دارد. Roadmap مرجع در [Revised Architecture & Scope](./revised-architecture-and-scope.md) نگهداری می‌شود.
+
+| Stage | عنوان | خروجی/وابستگی |
+|---|---|---|
+| 0 | Architecture & Requirements Alignment | توافق محدوده، معماری، مرز DW، قراردادها و RACI |
+| 1 | End-to-End Evaluation Foundation | Dataset و معیارهای ERP، Analytics، RAG، Memory، Clarification و Security |
+| 2 | Data & Memory Foundation | SQL State Adapters و ES History/Memory با تست واقعی و Isolation |
+| 3 | RAG & Company Knowledge | Ingestion، ACL، Retrieval، Provenance و Evaluation |
+| 4 | Tool & Integration Framework | Tool Registry/Execution، ERP Adapter، Generic Connector و Analytics Provider Adapter |
+| 5 | Semantic Engine & Analytics | Metric/Dimension Registry، Validation، Query Plan و Analytics E2E |
+| 6 | Orchestration & Workflow Completion | هماهنگی ERP/RAG/Memory/Analytics و Clarification/Approval |
+| 7 | API, Chatbot & Administration | API، UI محصولی، جدول/نمودار پایه و Admin |
+| 8 | Production Readiness | Auth واقعی، سخت‌سازی، Backup/Restore، Observability و Load/Security Test |
+
+### 7.1 موارد صریحاً خارج از MVP
+
+Ticketing کامل Stage جاری MVP نیست و نباید Stage 6 این جدول را به Ticketing تعبیر کرد. Ticketing Integration فقط در یک Roadmap توسعه آتی مستقل و پس از تصویب Scope تعریف خواهد شد.
+
+Data Warehouse و ETL/ELT در هیچ‌یک از Stageهای تیم AI پیاده‌سازی نمی‌شوند. Stage 4 شامل Adapter سمت AI و Stage 5 شامل Semantic Engine و مسیر تحلیلی است؛ تیم DW سرویس/قرارداد سمت خود را مستقل تحویل می‌دهد.
+
+### 7.2 قاعده اجرای مرحله‌ای
+
+Stage 1 معیار کیفیت کل سیستم را می‌سازد. Router/Planner فعلی Freeze می‌ماند و فقط اگر Evaluation سرتاسری یک نقص مشخص را اثبات کند، Change Request برای اصلاح آن ثبت می‌شود. انجام Stage 2 یا سایر Stageها به بهینه‌سازی بی‌پایان Router/Planner وابسته نیست.
+
