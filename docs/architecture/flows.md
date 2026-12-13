@@ -325,3 +325,52 @@ Capabilityها Orchestrator یا Agent مستقل نیستند؛ به محدود
 
 ## 10. جداسازی نسخه محصول و شرکت
 نسخه محصول، Domain Package را تعیین می‌کند؛ تنظیمات نصب، شرکت/Workspace و اتصال‌های همان مشتری را مشخص می‌کند. چند شرکت می‌توانند از یک نسخه Domain استفاده کنند، اما داده‌ها، تنظیمات اتصال و Knowledge آن‌ها باید در مرز نصب/Workspace خود جدا بماند. پیاده‌سازی اجرایی Tenant Isolation و Authentication/Authorization در فاز فعلی انجام نمی‌شود.
+
+
+---
+
+## 11. جریان درخواست تحلیلی (Analytics)
+
+### 11.1 جریان موفق
+
+```mermaid
+flowchart TD
+    A[User Analytics Question] --> B[Trusted Request Context]
+    B --> C[Scope Guard and Authorization]
+    C --> D{In Scope and Authorized?}
+    D -- No --> X[Reject / Out of Scope]
+    D -- Yes --> E[Orchestrator: Analytics Path]
+    E --> F[Resolve Metrics, Dimensions, Filters]
+    F --> G{Ambiguous or Missing?}
+    G -- Yes --> H[Clarification]
+    H --> F
+    G -- No --> I[Semantic Validation]
+    I --> J{Valid?}
+    J -- No --> K[Explain / Clarify / Reject]
+    J -- Yes --> L[Build Analytics Query Plan]
+    L --> M[Analytics Policy Validation]
+    M --> N{Authorized and Within Limits?}
+    N -- No --> O[Reject Safely]
+    N -- Yes --> P[Analytics Provider Adapter]
+    P --> Q[DW API / MCP / Query Builder]
+    Q --> R[Validate and Normalize Result]
+    R --> S[Compose Answer with Provenance]
+```
+
+### 11.2 قواعد جریان
+
+- Scope Guard و Authorization قبل از Semantic Retrieval/LLM و اجرای Provider اعمال می‌شوند.
+- ابهام Metric، Dimension، نام موجودیت یا بازه زمانی باید با Clarification حل شود.
+- فیلتر ناشناخته یا نام موجودیت resolve‌نشده نباید حذف شود یا به «همه» تبدیل شود.
+- Query Plan باید ساختاریافته و نسخه‌دار باشد؛ SQL آزاد تولیدشده توسط LLM قابل اجرا نیست.
+- درخواست MVP فقط Read-only است؛ محدودیت ردیف، بازه، Timeout و Rate باید اعمال شود.
+- پاسخ Provider پیش از نمایش از نظر Schema، واحد، Provenance و Error بررسی می‌شود.
+- شکست یا Timeout Provider نباید به پاسخ حدسی یا عدد ساختگی منجر شود.
+- هر پاسخ تحلیلی باید تا حد امکان Metric، بازه، فیلترها، منبع و زمان تازگی داده را منعکس کند.
+
+### 11.3 Clarification و خطا
+
+Clarification تحلیلی همان زیرساخت عمومی Clarification را مصرف می‌کند، اما Slotهای موردنیاز آن می‌تواند شامل Metric، Dimension، موجودیت، بازه، تقویم، واحد و فیلتر باشد. Clarification نباید مقدار حساس یا دامنه گسترده‌تر را به‌صورت پیش‌فرض انتخاب کند.
+
+خطاهای Semantic Validation، Authorization، Provider Timeout، Provider Unavailable، Invalid Result Schema و Stale/Unknown Data Freshness باید کدهای قابل تمایز داشته باشند.
+
