@@ -326,3 +326,57 @@ Conversation Retrieval و Long-term Memory دو منبع متفاوت‌اند. 
 
 محتوای بازیابی‌شده از مکالمات، اسناد و Ticketها داده غیرقابل‌اعتماد است و هرگز Policy یا System Instructions را تغییر نمی‌دهد.
 
+
+
+---
+
+## 10. بازنگری معماری: مسیر مستقل Analytics
+
+وضعیت: افزوده‌شده در بازنگری معماری؛ جزئیات و مرز Scope در `revised-architecture-and-scope.md`.
+
+### 10.1 جایگاه در معماری
+
+مسیر Analytics یک مسیر سطح اول در کنار ERP Operation و Knowledge/RAG است. این مسیر از Orchestrator مشترک استفاده می‌کند، اما نه از ERP Toolها به‌عنوان جایگزین Query API و نه از RAG به‌عنوان منبع عددهای تحلیلی.
+
+```text
+User Request
+  -> Trusted Request Context
+  -> Scope Guard / Authorization
+  -> Orchestrator
+  -> Analytics Request Understanding
+  -> Semantic Engine
+  -> Semantic Validation
+  -> Analytics Query Plan
+  -> Analytics Policy Validation
+  -> Analytics Provider Port
+  -> DW API / MCP / Query Builder Adapter
+  -> Result Normalizer
+  -> Response Composer + Provenance
+```
+
+### 10.2 Semantic Engine
+
+Semantic Engine یک ماژول Domain-facing مستقل از LLM و DW است و مسئول Registry و اعتبارسنجی موارد زیر است:
+- Metricها و تعریف/واحد/نوع تجمیع/مالک/نسخه آن‌ها؛
+- Dimensionها و ترکیب‌های مجاز؛
+- واژگان و مترادف‌های فارسی و نگاشت به شناسه‌های پایدار؛
+- Business Ruleها، تقویم و تبدیل واحدهای مورد توافق؛
+- روابط معنایی مجاز و مسیرهای Drill-down؛
+- اعتبارسنجی Query Plan و تشخیص ابهام.
+
+فرمول KPI و معنای کسب‌وکاری آن باید با Product Owner و مالک DW تأیید شود. مدل زبانی مجاز نیست Metric یا فرمول ناشناخته را اختراع کند.
+
+### 10.3 Analytics Provider
+
+Analytics Provider یک Application Port است. Adapterهای Infrastructure می‌توانند به REST API، MCP یا Query Builder توافق‌شده متصل شوند. Core نباید نوع پروتکل یا Schema اختصاصی DW را بشناسد.
+
+Analytics Provider فقط Query Plan ساختاریافته و معتبر دریافت می‌کند. اجرای SQL آزاد تولیدشده توسط LLM ممنوع است. کنترل مجوز و محدودیت Query باید هم در سمت AI و هم در Provider/DW تا حد امکان اعمال شود.
+
+### 10.4 تفکیک مسئولیت
+
+تیم AI مسئول Semantic Engine، فهم درخواست، اعتبارسنجی، ساخت Plan، Provider Adapter سمت خود، نرمال‌سازی نتیجه و پاسخ است. طراحی مدل DW، Fact/Dimension، ETL/ELT، کیفیت و تازگی داده و نگهداری DW مسئولیت تیم DW است. قرارداد اتصال و معنای KPI مسئولیت مشترک و نیازمند توافق است.
+
+### 10.5 امنیت و ردیابی
+
+هر درخواست تحلیلی باید با Trusted Request Context اجرا شود و دسترسی Metric، Dimension، Company/Scope و محدودیت ردیف/زمان/هزینه بررسی شود. Trace باید شناسه Provider Query، نسخه Semantic Model، فیلترهای نهایی، زمان اجرا و Data Freshness در دسترس را ثبت کند.
+
