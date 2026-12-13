@@ -17,36 +17,39 @@
 5. مدل‌های داخلی LLM، ERP، MCP، Elasticsearch و SQL Server نباید از مرز Adapter عبور کنند؛ داده‌ها به قراردادهای داخلی نرمال‌شده تبدیل می‌شوند.
 6. خطاها با Error Contract مشترک منتقل می‌شوند؛ Exception، Stack Trace و پیام خام Provider به مصرف‌کننده نشت نمی‌کند.
 7. همه درخواست‌ها و نتایج بین‌ماژولی باید correlation_id داشته باشند. عملیات قابل Retry باید idempotency_key یا شناسه پایدار معادل داشته باشند.
-8. company_id، user_id، permission و ACL فقط از RequestContext معتبر می‌آیند؛ مدل و UI حق ساختن یا تغییر آن‌ها را ندارند.
+8. company_id و user_id فقط از RequestContext.access_context معتبر می‌آیند؛ Permission و ACL باید از Policy/Authorization Provider سمت سرور تأمین شوند. مدل و UI حق ساختن یا تغییر هیچ‌یک را ندارند.
 9. هیچ ماژولی مجاز نیست خودش را با جزئیات پیاده‌سازی ماژول دیگری شرطی کند؛ برای مثال Orchestrator نباید بداند Repository از Elasticsearch استفاده می‌کند.
 10. هر قرارداد عمومی دارای schema_version است. تغییر ناسازگار فقط با نسخه جدید و برنامه مهاجرت مصرف‌کنندگان مجاز است.
 
 ## 2. قراردادهای مشترک
 
-### 2.1 RequestContext
+### 2.1 RequestContext و AccessContext
 
-در ابتدای هر درخواست توسط لایه Application ساخته می‌شود و به ماژول‌های مجاز منتقل می‌شود.
+در ابتدای هر درخواست، Application یک RequestContext معتبر می‌سازد. Repositoryها فقط بخش مالکیت داده یعنی AccessContext را دریافت می‌کنند.
+
+**RequestContext — Application Layer**
 
 | فیلد | نوع | توضیح |
 |---|---|---|
-| correlation_id | UUID | ردیابی سرتاسری درخواست |
-| company_id | string | شرکت فعال و معتبر |
-| user_id | string | کاربر معتبر |
-| roles | string[] | نقش‌های معتبر در محدوده شرکت |
-| permissions | string[] | مجوزهای معتبر؛ در نسخه فعلی ممکن است آزمایشی باشند |
-| branch_ids | string[] | شعب مجاز در صورت نیاز |
-| department_ids | string[] | واحدهای مجاز در صورت نیاز |
-| identity_source | enum | test / erp / configured_identity_provider |
-| domain_id | string | Domain فعال نصب |
-| locale | string | زبان/Locale درخواست |
-| timezone | string | منطقه زمانی معتبر یا تنظیم نصب |
+| access_context | AccessContext | هویت مالک داده ساخته‌شده در سمت سرور |
+| correlation_id | string | ردیابی سرتاسری درخواست |
+| domain_id | string | Domain فعال و پیکربندی‌شده برای نصب |
+
+**AccessContext — Repository Boundary**
+
+| فیلد | نوع | توضیح |
+|---|---|---|
+| company_id | string | شرکت/مستأجر معتبر |
+| user_id | string | کاربر معتبر و مالک داده |
 
 قواعد:
-- RequestContext توسط Application از منبع هویت پیکربندی‌شده ساخته می‌شود.
-- در وضعیت فعلی توسعه، identity_source ممکن است test باشد؛ این Context اثبات هویت Production نیست.
-- Context در طول یک درخواست immutable است؛ تغییر شرکت/کاربر مستلزم ساخت Context جدید و اعتبارسنجی مجدد است.
-- ماژول‌ها حق ندارند context را با داده مدل، پیام کاربر یا Tool arguments تکمیل یا ارتقا دهند.
-- برای ماژول‌هایی که به بخشی از Context نیاز ندارند، فقط همان بخش لازم منتقل می‌شود؛ دسترسی گسترده و بی‌دلیل ممنوع است.
+- RequestContext توسط Application از هویت/عضویت معتبر سمت سرور و تنظیمات Domain ساخته می‌شود.
+- هویت آزمایشی فعلی Production-ready نیست؛ company_id و user_id ارسالی مستقیم UI قابل اعتماد نیستند.
+- هر دو Context immutable هستند؛ تغییر شرکت یا کاربر مستلزم احراز هویت/اعتبارسنجی مجدد و ساخت Context جدید است.
+- Repositoryها فقط AccessContext دریافت می‌کنند و به correlation_id یا Domain routing وابسته نیستند.
+- نقش، Permission، Branch و Department در AccessContext قرار نمی‌گیرند. در صورت نیاز، Policy/Authorization Provider باید نتیجه مجوز معتبر و محدود به همان درخواست را از منبع مورداعتماد سمت سرور فراهم کند.
+- ماژول‌ها حق ندارند Context را با داده مدل، پیام کاربر یا Tool arguments تکمیل یا ارتقا دهند.
+- هر ماژول فقط بخش موردنیاز Context را دریافت می‌کند؛ انتقال دسترسی گسترده و بی‌دلیل ممنوع است.
 
 ### 2.2 OperationResult<T>
 
@@ -480,7 +483,7 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 
 ## 7. قواعد امنیت و اعتماد بین ماژول‌ها
 
-- RequestContext تنها مرجع مجاز هویت و Company Context است.
+- RequestContext.access_context تنها مرجع مجاز هویت User و Company است؛ مجوزهای عملیاتی باید از Policy/Authorization Provider معتبر سمت سرور دریافت شوند.
 - Repository/Provider خود مسئول اعمال فیلترهای مالکیت و ACL است؛ فیلتر تولیدشده توسط LLM صرفاً داده کمکی است و مرجع امنیتی نیست.
 - Planner و Router هیچ Permissionای صادر نمی‌کنند.
 - Plan Validator/Policy قبل از اجرا مجوز و ریسک را بررسی می‌کند؛ Provider در صورت امکان دفاع لایه دوم دارد.
