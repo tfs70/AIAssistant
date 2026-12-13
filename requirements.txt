@@ -18,3 +18,5 @@ mem0ai==2.2.1
 # streamlit
 # fastapi
 # uvicorn
+
+aioodbc>=0.5,<1.0
