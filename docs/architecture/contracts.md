@@ -7,25 +7,31 @@
 
 ## 1. قراردادهای پایه
 
-### 1.1 RequestContext
+### 1.1 RequestContext و AccessContext
 
-زمینه معتبر درخواست در طول یک Turn؛ این نام با قرارداد بین‌ماژولی و Data Foundation یکسان است:
+دو Context با مسئولیت‌های مستقل تعریف می‌شوند تا قرارداد Application با قرارداد Data Access مخلوط نشود.
 
-| فیلد | نوع مفهومی | توضیح |
+**RequestContext — Application Layer**
+
+| فیلد | نوع | توضیح |
 |---|---|---|
-| correlation_id | UUID | شناسه ردیابی سرتاسری درخواست |
-| company_id | string | شرکت فعال معتبر؛ مرز مالکیت داده |
-| user_id | string | شناسه کاربر؛ در محیط فعلی ممکن است آزمایشی باشد |
-| roles | string[] | نقش‌های معتبر یا شبیه‌سازی‌شده در محیط تست |
-| permissions | string[] | مجوزهای معتبر یا آزمایشی |
-| branch_ids | string[] | شعب مجاز در صورت نیاز |
-| department_ids | string[] | واحدهای مجاز در صورت نیاز |
-| identity_source | enum | test / erp / configured_identity_provider |
-| domain_id | string | Domain فعال نصب |
-| locale | string | زبان/Locale درخواست |
-| timezone | string | منطقه زمانی معتبر یا تنظیم نصب |
+| access_context | AccessContext | هویت مالک داده که پس از احراز هویت/مجوز سمت سرور ساخته شده است |
+| correlation_id | string | شناسه ردیابی سرتاسری درخواست |
+| domain_id | string | Domain فعال و پیکربندی‌شده برای نصب |
 
-**محدودیت:** در محیط فعلی identity_source برابر `test` است و این Context اثبات هویت Production نیست. company_id و user_id در Production باید از هویت و عضویت معتبر ساخته شوند؛ مقدار ارسالی مستقیم UI قابل اعتماد نیست.
+**AccessContext — Repository Boundary**
+
+| فیلد | نوع | توضیح |
+|---|---|---|
+| company_id | string | شرکت/مستأجر معتبر و مرز مالکیت داده |
+| user_id | string | کاربر معتبر و مالک داده |
+
+قواعد:
+- RequestContext در مرز Application ساخته می‌شود و در طول پردازش درخواست به Application Services و Orchestrator منتقل می‌شود.
+- Repositoryها فقط AccessContext دریافت می‌کنند؛ به HTTP، Session، correlation_id، Domain routing یا جزئیات Application وابسته نیستند.
+- domain_id از تنظیمات معتبر نصب می‌آید؛ UI و LLM حق انتخاب یا تغییر آن را ندارند.
+- نقش‌ها، مجوزها، شعب و واحدهای سازمانی در صورت نیاز باید از طریق قرارداد Authorization مستقل و مورداعتماد ارائه شوند؛ افزودن آن‌ها به AccessContext ممنوع است.
+- هویت آزمایشی فعلی Production-ready نیست. company_id و user_id در Production باید از Identity/ERP membership معتبر سمت سرور ساخته شوند؛ مقدار ارسالی UI قابل اعتماد نیست.
 
 ### 1.2 Conversation
 
@@ -226,16 +232,20 @@ ContextDocument باید محتوا و Provenance را کنار هم نگه دا
 - invoke(tool_name, arguments, context, idempotency_key?) -> ProviderResult
 
 ### ConversationHistoryRepository (Elasticsearch)
-- create_conversation(conversation)
+- create_conversation(conversation, access_context)
 - get_conversation(conversation_id, access_context)
-- append_message(message, idempotency_key)
-- get_messages(conversation_id, cursor, limit, access_context)
-- search_messages(query, filters, access_context, top_k)
+- list_conversations(access_context, limit, before_created_at?)
+- update_conversation(conversation, access_context, expected_version)
+- delete_conversation(conversation_id, access_context, expected_version) — soft delete
+- append_message(message, access_context, idempotency_key) -> persisted MessageRecord
+- get_messages(conversation_id, access_context, limit, before_sequence_no?)
+- search_messages(query, access_context, limit, mode=hybrid, conversation_id?) -> ranked MessageSearchResult[]
 
 ### UserMemoryRepository (Elasticsearch)
-- load_user_memory(user_id, company_id, access_context)
-- upsert_user_memory(record, idempotency_key)
-- delete_user_memory(memory_id, user_id, company_id, access_context)
+- search_user_memory(query, access_context, limit)
+- list_user_memory(access_context, limit)
+- upsert_user_memory(memory, access_context, idempotency_key) -> persisted MemoryRecord
+- delete_user_memory(memory_id, access_context)
 
 ### ConversationStateRepository (SQL Server)
 - load_conversation_state(conversation_id, access_context)
@@ -321,7 +331,7 @@ Capability واحد سازمان‌دهی و تخصص معنایی درون Doma
 - ToolDefinition.domain باید با Domain نصب‌شده تطبیق داشته باشد.
 - Tool Registry فقط ابزارهای Domain فعال را به Candidate Retrieval ارائه می‌کند.
 - ToolDefinition می‌تواند یک یا چند capability_id داشته باشد تا ابزارهای خرید، فروش و انبار تفکیک شوند.
-- RequestContext در آینده می‌تواند Tenant/Workspace context را نیز حمل کند؛ در این فاز این فیلدها هویت یا مجوز واقعی ایجاد نمی‌کنند.
+- RequestContext در لایه Application شامل AccessContext معتبر، correlation_id و domain_id فعال است؛ افزودن Tenant/Workspace یا مجوزهای تفصیلی فقط با قرارداد مستقل و تصمیم معماری انجام می‌شود.
 
 ### 11.4 قرارداد Provider و Domain
 Domain Package نباید به MCP وابسته شود. بسته ToolDefinition و قرارداد داخلی را معرفی می‌کند؛ Integration Adapter آن را به MCP یا API واقعی نگاشت می‌کند. یک Domain می‌تواند Providerهای متفاوت داشته باشد، بدون تغییر Core.
