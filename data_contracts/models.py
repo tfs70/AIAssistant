@@ -14,6 +14,34 @@ class AccessContext:
     user_id: str
 
 
+@dataclass(frozen=True)
+class RequestContext:
+    """Trusted context for one application request.
+
+    This is an application-layer contract. Repositories receive only the narrower
+    AccessContext so persistence adapters do not depend on application concerns.
+    """
+
+    access_context: AccessContext
+    correlation_id: str
+    domain_id: str
+
+
+class HistorySearchMode(str, Enum):
+    LEXICAL = "lexical"
+    SEMANTIC = "semantic"
+    HYBRID = "hybrid"
+
+
+@dataclass(frozen=True)
+class MessageSearchResult:
+    """A ranked history hit; score semantics are defined by the search adapter."""
+
+    message: "MessageRecord"
+    score: float
+    matched_text: Optional[str] = None
+
+
 class ConversationStatus(str, Enum):
     ACTIVE = "active"
     ARCHIVED = "archived"
