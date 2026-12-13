@@ -531,3 +531,54 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 - آیا پاسخ API در MVP کاملاً synchronous است یا برای برخی Taskها polling/status endpoint نیاز است.
 - سطح دقیق عملیات Approval و Permission بر اساس فهرست Toolهای واقعی و Risk assessment تعیین شود.
 - Retention و سیاست حذف داده‌ها در طراحی Data Foundation تکمیل شود.
+
+
+---
+
+## 12. قرارداد ماژول‌های Semantic Engine و Analytics Provider
+
+این بخش مسیر تحلیلی جدید را اضافه می‌کند؛ قراردادهای ERP Tool و Execution قبلی بدون تغییر باقی می‌مانند.
+
+### 12.1 Semantic Engine
+
+**مسئولیت:** Resolve و اعتبارسنجی واژگان و درخواست تحلیلی در برابر Semantic Registry نسخه‌بندی‌شده.
+
+**ورودی مفهومی:** متن/ساختار درخواست تحلیلی، Trusted Request Context، Context مکالمه مجاز و نسخه Semantic Catalog.
+
+**خروجی مفهومی:** ResolvedSemanticQuery یا ClarificationRequired یا SemanticValidationError.
+
+**قواعد:**
+- فقط Metric و Dimension ثبت‌شده و مجاز قابل استفاده‌اند.
+- Engine به SQL، Schema فیزیکی DW یا SDK Provider وابسته نیست.
+- هیچ دسترسی مستقیمی به DW ندارد.
+- تعریف KPI و Business Rule با مالک کسب‌وکار تأیید می‌شود.
+- نسخه Catalog در Plan و Trace ثبت می‌شود.
+
+### 12.2 Analytics Query Validator
+
+**مسئولیت:** کنترل ساختار، سازگاری معنایی، مجوز، محدوده و هزینه قبل از فراخوانی Provider.
+
+کنترل‌های حداقلی: Company/Scope، Metric/Dimension ACL، فیلترهای مجاز، بازه زمانی، سقف Limit، Sort، Drill-down، Timeout و Policy read-only. هرگونه توسعه به عملیات تغییردهنده داده تحلیلی نیازمند تصمیم جداگانه است و در MVP مجاز نیست.
+
+### 12.3 Analytics Provider Port
+
+**مسئولیت:** ارسال Query Plan معتبر به سرویس تحلیلی و بازگرداندن AnalyticsResult استاندارد.
+
+**Adapterهای ممکن:** REST API، MCP Server یا Query Builder/Query Service. انتخاب نهایی پروتکل و قرارداد به توافق CTO و مالک DW وابسته است.
+
+Provider Port نباید SQL آزاد دریافت کند. Adapter مسئول نگاشت قرارداد عمومی به Schema اختصاصی سرویس بیرونی، احراز هویت سرویس‌به‌سرویس، Timeout، Retry محدود، Cancellation و Mapping خطاهاست.
+
+### 12.4 Result Normalizer و Analytics Response
+
+Normalizer پاسخ Provider را از نظر Schema، نوع داده، واحد، Pagination و Provenance بررسی و به قرارداد داخلی تبدیل می‌کند. Response Composer فقط بر اساس نتیجه نرمال‌شده پاسخ می‌سازد و برای عددها Metric، بازه، فیلتر، واحد و تازگی داده را در صورت موجود بودن ذکر می‌کند.
+
+### 12.5 مرز مالکیت
+
+- Semantic Engine، Validator، Provider Port/Adapter سمت AI، Normalizer و Response در Scope تیم AI هستند.
+- DW، Data Mart، Fact/Dimension فیزیکی، ETL/ELT و کیفیت/تازگی داده در Scope تیم DW هستند.
+- Semantic Definition، KPI Formula، Identity/Authorization Contract و Analytics API Contract نیازمند توافق مشترک‌اند.
+
+### 12.6 تعامل با Orchestrator
+
+Orchestrator تنها مسیر مناسب را انتخاب و ماژول‌ها را هماهنگ می‌کند. Orchestrator نباید Registry شاخص‌ها، قواعد معنایی، Query DSL یا منطق Adapter را در خود نگهداری کند. مسیر Analytics یک Application Workflow است، نه الزاماً Agent مستقل.
+
