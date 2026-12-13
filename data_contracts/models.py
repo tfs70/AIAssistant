@@ -90,6 +90,7 @@ class ConversationRecord:
     title: Optional[str] = None
     last_message_at: Optional[datetime] = None
     schema_version: str = "1"
+    version: int = 1
 
 
 @dataclass(frozen=True)
