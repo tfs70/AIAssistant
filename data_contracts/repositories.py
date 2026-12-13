@@ -2,6 +2,12 @@
 
 All methods are scoped by a trusted AccessContext. Implementations must enforce
 company_id and user_id in the persistence query, not after loading the record.
+
+Idempotency contract:
+- A key is scoped to the owning company, user, and logical resource.
+- Repeating the same key with the same immutable payload returns the original record.
+- Reusing a key with a different payload raises RepositoryConflictError.
+- Reusing a record ID with a different key also raises RepositoryConflictError.
 """
 
 from datetime import datetime
@@ -15,8 +21,10 @@ from data_contracts.models import (
     ClarificationResolution,
     ConversationRecord,
     ConversationStateRecord,
+    HistorySearchMode,
     MemoryRecord,
     MessageRecord,
+    MessageSearchResult,
     TaskStateRecord,
 )
 
@@ -51,12 +59,25 @@ class ConversationHistoryRepository(Protocol):
 
     async def append_message(
         self, message: MessageRecord, access_context: AccessContext, idempotency_key: str
-    ) -> None: ...
+    ) -> MessageRecord:
+        """Append once; an identical retry returns the originally persisted message."""
+        ...
 
     async def get_messages(
         self, conversation_id: str, access_context: AccessContext, limit: int,
         before_sequence_no: Optional[int] = None,
     ) -> Sequence[MessageRecord]: ...
+
+    async def search_messages(
+        self,
+        query: str,
+        access_context: AccessContext,
+        limit: int,
+        mode: HistorySearchMode = HistorySearchMode.HYBRID,
+        conversation_id: Optional[str] = None,
+    ) -> Sequence[MessageSearchResult]:
+        """Search only caller-visible history; ownership filters apply before ranking."""
+        ...
 
 
 class UserMemoryRepository(Protocol):
@@ -70,7 +91,9 @@ class UserMemoryRepository(Protocol):
 
     async def upsert_user_memory(
         self, memory: MemoryRecord, access_context: AccessContext, idempotency_key: str
-    ) -> None: ...
+    ) -> MemoryRecord:
+        """An identical retry returns the persisted record; key/payload mismatch conflicts."""
+        ...
 
     async def delete_user_memory(
         self, memory_id: str, access_context: AccessContext
