@@ -68,7 +68,7 @@ Infrastructure
 
 ### Conversation Manager
 - ایجاد/بازیابی مکالمه
-- بارگذاری History و ConversationState
+- هماهنگی History و بارگذاری ConversationState؛ بازیابی History برای ساخت Context مکالمه از طریق Context Builder انجام می‌شود.
 - مدیریت چرخه عمر درخواست
 - ذخیره پیام‌ها و تغییرات State
 - جلوگیری از اجرای مجدد ناخواسته یک درخواست
