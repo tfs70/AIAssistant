@@ -1,7 +1,7 @@
 # نقشه مهاجرت از کد فعلی
 
-نسخه: 0.1.0  
-وضعیت: پیش‌نویس مبتنی بر بررسی Read-only کد فعلی
+نسخه: 0.2.0  
+وضعیت: نقشه مهاجرت هم‌تراز با Roadmap مصوب
 
 ## 1. قواعد مهاجرت
 
@@ -49,38 +49,54 @@
 6. در بررسی قبلی، مقدار پیش‌فرض شبیه JWT در سورس `mcp_module.py` و `mcp_client.py` مشاهده شد. اگر Credential واقعی یا هنوز معتبر است باید خارج از کد مدیریت و در صورت لزوم باطل شود؛ این سند هیچ مقدار محرمانه‌ای را بازنشر نمی‌کند. فعال‌سازی Auth در این فاز انجام نمی‌شود.
 7. قراردادهای فعلی MCP برای همه ابزارها output schema مشخصی ارائه نمی‌کردند؛ Adapter داخلی باید خروجی را نرمال‌سازی و اعتبارسنجی کند.
 
-## 4. ترتیب تغییرات پس از تأیید فاز صفر
+## 4. ترتیب مهاجرت مطابق Roadmap مصوب
 
-### گام A — تست و قرارداد پایه
-- تثبیت مدل‌های Pydantic برای AssistantResponse، Plan، PlanAction، ToolDefinition و ExecutionResult
-- تست Schema و serialization
-- دسته‌بندی تست‌های موجود
-- ایمن‌سازی تست‌های مخرب
+نقشه فایل‌های بخش 2 مقصد تدریجی را نشان می‌دهد؛ ترتیب اجرای کار باید از Roadmap نه‌مرحله‌ای پروژه پیروی کند. گام‌های قدیمی A تا G نباید به‌عنوان ترتیب مستقل یا جایگزین Roadmap تلقی شوند.
 
-### گام B — State و Persistence
-- Repository interface
-- پیاده‌سازی ذخیره‌سازی تراکنشی
-- مهاجرت History/State/Memory
-- تست concurrency و isolation
+### Stage 0 — Requirements & Architecture
+- نهایی‌سازی قراردادهای بین‌ماژولی، Data Foundation و جریان‌ها.
+- ثبت مالکیت داده، مرزهای امنیتی و تصمیم‌های زیرساختی.
+- بدون تغییر کد اجرایی در این مرحله.
 
-### گام C — Tool Registry و Execution
-- Provider-neutral ToolDefinition
-- Adapter برای MCP ERP
-- Plan Validator
-- Executor
-- تست جلوگیری از اجرای Tool خارج از Plan
+### Stage 1 — Dataset & Evaluation
+- حفظ Dataset و Baseline نسخه‌بندی‌شده.
+- افزودن سناریوهای ارزیابی معماری و جریان‌های چندنوبتی در کنار تست‌های موجود.
+- تغییر Router/Planner فقط در صورت شواهد ارزیابی کل سیستم، نه برای ادامه این مهاجرت.
 
-### گام D — Orchestration
-- Planner مجزا
-- Clarification state
-- Confirmation flow
-- تست چندنوبتی و multi-action
+### Stage 2 — Data & Memory Foundation
+- تعریف مدل‌های عمومی و Repository Contracts مستقل.
+- پیاده‌سازی SQL Server برای Conversation State، Task State، Clarification و Approval.
+- پیاده‌سازی Elasticsearch Adapterهای مستقل برای Conversation History و User Memory.
+- حفظ مرز Company/User، idempotency، concurrency و reconciliation.
+- Company Knowledge در قرارداد RAG مستقل می‌ماند و جزئیات Ingestion/Retrieval در Stage 3 تکمیل می‌شود.
 
-### گام E — RAG و Ticketing
-- RAG ingestion/retrieval مستقل
-- Provider مستقل Ticketing MCP
-- تست provenance و sync
-- تست دسترسی شبیه‌سازی‌شده
+### Stage 3 — RAG Redesign
+- Document Ingestion، Parsing/OCR، Chunking و Metadata/ACL.
+- Embedding، Hybrid Retrieval، Reranking و Citation/Evaluation.
+- پیاده‌سازی Knowledge Repository/Provider مستقل روی Elasticsearch.
+
+### Stage 4 — Tool Registry & Execution Layer
+- Provider-neutral ToolDefinition و Registry.
+- ERP MCP Adapter، Plan Validator/Policy و Execution Coordinator.
+- تست جلوگیری از اجرای Tool خارج از Plan معتبر.
+
+### Stage 5 — Agent Orchestrator
+- اتصال Scope Guard، Context Builder، Router و Planner به قراردادهای پایدار.
+- Clarification، Approval و Multi-step execution.
+- ترکیب نتایج ERP و RAG و تست جریان‌های چندنوبتی.
+
+### Stage 6 — Ticketing Integration
+- Ticketing Provider، جست‌وجو، ایجاد و تاریخچه تیکت.
+- Permission-aware retrieval و Knowledge extraction فقط در صورت تأیید.
+- Ticketing در Stageهای قبلی وارد MVP یا وابستگی اجرایی نمی‌شود.
+
+### Stage 7 — UI & API
+- انتقال UI به مصرف‌کننده API و AssistantResponse.
+- وضعیت پردازش، Clarification، Confirmation، جدول‌ها، منابع و وضعیت Ticket.
+
+### Stage 8 — Production Readiness
+- Authentication/Authorization واقعی، تست امنیت و نشت داده.
+- Load test، Observability، Monitoring و بهبود مستمر.
 
 ## 5. معیار تکمیل هر PR
 
