@@ -193,7 +193,7 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 **ممنوع**
 - Query مستقیم Index/جدول؛ عبور از Repository/Provider؛ افزودن سند بدون ACL؛ تغییر داده منبع.
 
-### 4.6 Orchestrator
+### 4.5 Orchestrator
 
 **ورودی**
 - ProcessTurnCommand شامل RequestContext، AcceptedTurn، ConversationSnapshot و شناسه‌های پایدار Turn.
@@ -213,7 +213,7 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 - پیاده‌سازی منطق داخلی ماژول‌ها، تغییر نتیجه Validation/Policy یا اجرای مستقیم Tool.
 - عبور از Scope Guard یا ارسال درخواست ردشده به Router، RAG یا Planner.
 
-### 4.7 Router
+### 4.6 Router
 
 **ورودی**
 - متن درخواست، ScopeDecision=allow، Domain/Capability metadata، RoutingContext محدود و قرارداد Route schema.
