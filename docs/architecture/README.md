@@ -40,6 +40,7 @@
 - [Phase 1 — Evaluation Baseline & Test Strategy](../evaluation/phase-1-baseline.md)
 - [بازبینی و بستن مرحله صفر](./phase-0-review.md)
 - [قراردادهای Data Foundation](./data-foundation.md)
+- [Data Foundation & Application Compatibility Matrix](./data-foundation-application-compatibility.md)
 - [قراردادهای بین ماژول‌ها](./module-contracts.md)
 - [تصمیم‌های معماری (ADR)](./decisions/)
 - [معماری و مسئولیت لایه‌ها](./architecture.md)
