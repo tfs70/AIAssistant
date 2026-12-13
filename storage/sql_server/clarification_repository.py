@@ -12,7 +12,7 @@ from data_contracts.models import (
 from data_contracts.repositories import ClarificationRepository
 from storage.sql_server._base import (
     SqlServerRepositoryBase, is_unique_violation, validate_initial_version,
-    validate_next_version, validate_owner,
+    validate_next_version, validate_owner, sql_datetime,
 )
 from storage.sql_server._serialization import clarification_from_payload, to_payload
 
