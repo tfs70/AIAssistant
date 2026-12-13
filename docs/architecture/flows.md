@@ -17,6 +17,8 @@ sequenceDiagram
     participant SG as Scope Guard
     participant CTX as Context Builder
     participant RT as Router
+    participant CL as Clarification Manager
+    participant AP as Approval Manager
     participant REG as Tool Registry
     participant LLM
     participant VAL as Plan Validator
@@ -31,7 +33,7 @@ sequenceDiagram
     CM->>CM: Reserve Turn / load Conversation State
     CM->>CM: Persist User Message in History
     CM-->>API: AcceptedTurn + ConversationSnapshot
-    API->>OR: ProcessTurn
+    CM->>OR: ProcessTurn
     OR->>SG: EvaluateScope
     SG-->>OR: ScopeDecision
 
@@ -59,6 +61,14 @@ sequenceDiagram
             LLM-->>OR: Plan candidate
             OR->>VAL: ValidatePlan + Policy
             VAL-->>OR: ValidatedPlan / Clarification / Approval / Reject
+            opt Clarification required
+                OR->>CL: CreateClarification
+                CL-->>OR: PendingClarification
+            end
+            opt Approval required
+                OR->>AP: CreateApproval with plan_hash and preview
+                AP-->>OR: PendingApproval
+            end
             opt Validated Plan
                 OR->>EX: Execute
                 EX->>PR: Invoke validated Action(s)
@@ -94,22 +104,33 @@ sequenceDiagram
     actor U as User
     participant CM as Conversation Manager
     participant OR as Orchestrator
+    participant SG as Scope Guard
+    participant CL as Clarification Manager
     participant LLM
-    participant ST as State Repository
+    participant RESP as Response Composer
 
     U->>CM: درخواست ناقص/مبهم
-    CM->>ST: Load State
-    CM->>OR: Request + existing slots
-    OR->>LLM: Analyze intent and required slots
+    CM->>CM: Reserve Turn / persist User Message
+    CM->>OR: ProcessTurn + ConversationSnapshot
+    OR->>SG: EvaluateScope
+    SG-->>OR: allow
+    OR->>LLM: Understand request / build Plan candidate
     LLM-->>OR: ClarificationRequest
-    OR-->>CM: clarification_required
-    CM->>ST: Save pending state and slots
+    OR->>CL: CreateClarification + validated slots
+    CL-->>OR: PendingClarification
+    OR->>RESP: Compose clarification_required
+    RESP-->>OR: AssistantResponse
+    OR-->>CM: OrchestrationResult
+    CM->>CM: Persist Assistant Message / update Conversation State
     CM-->>U: Ask focused question
     U->>CM: Answer clarification
-    CM->>ST: Load pending state
-    CM->>CM: Merge answer into existing slots
+    CM->>CM: Reserve new Turn / persist User Message
+    CM->>CL: ResolveClarification with RequestContext
+    CL-->>CM: Resolution + merged slots
     CM->>OR: Resume with accumulated context
-    OR->>LLM: Re-plan or complete missing slots
+    OR->>SG: Re-check scope for resumed request
+    SG-->>OR: allow
+    OR->>LLM: Re-plan with resolved slots
 ```
 
 قواعد:
@@ -155,19 +176,23 @@ sequenceDiagram
     actor U as User
     participant OR as Orchestrator
     participant VAL as Validator/Policy
-    participant ST as State Store
+    participant AP as Approval Manager
     participant UI
-    participant EX as Executor
+    participant CM as Conversation Manager
+    participant EX as Execution Coordinator
     participant P as Provider
 
     OR->>VAL: Validated plan with side-effect actions
     VAL-->>OR: Approval required
-    OR->>ST: Save exact plan, arguments, hash, expiry
-    OR-->>UI: confirmation_required + preview
+    OR->>AP: CreateApproval with exact plan, arguments, hash, expiry
+    AP-->>OR: Pending approval + preview
+    OR-->>CM: confirmation_required + preview
+    CM-->>UI: AssistantResponse
     UI-->>U: Show exact operation preview
     U->>UI: Approve / Reject
-    UI->>ST: Submit approval_id + decision
-    ST-->>OR: Verify pending approval and plan hash
+    UI->>CM: Submit approval_id + decision
+    CM->>AP: ResolveApproval with RequestContext
+    AP-->>OR: ApprovalGrant / Rejection after plan hash check
     alt Approved and unchanged
         OR->>EX: Execute approved action
         EX->>P: Invoke operation
@@ -212,7 +237,8 @@ RECEIVED
   -> CONFIRMATION_REQUIRED -> WAITING_FOR_APPROVAL -> EXECUTING
   -> EXECUTING
   -> COMPLETED
-  -> PARTIALLY_FAILED
+  -> PARTIALLY_COMPLETED
+  -> NEEDS_RECONCILIATION
   -> FAILED
   -> CANCELLED
 ```
