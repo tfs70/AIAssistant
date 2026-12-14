@@ -134,13 +134,13 @@
 | موضوع | وضعیت ثبت‌شده | اقدام لازم |
 |---|---|---|
 | PostgreSQL | برای این پروژه انتخاب نمی‌شود | SQL Server موجود برای داده‌های عملیاتی و State استفاده می‌شود |
-| Elasticsearch | انتخاب‌شده برای Conversation History، User Memory و Company Knowledge RAG؛ جست‌وجوی متنی و برداری | قراردادهای پایه در `data-foundation.md` تدوین شد؛ Mapping و Indexها در مراحل مربوط طراحی می‌شوند |
+| Elasticsearch | انتخاب‌شده برای Conversation History، User Memory و Company Knowledge RAG؛ جست‌وجوی متنی و برداری | قراردادها تثبیت شده؛ Mapping اولیه History اضافه شده و Mapping/Adapterهای Memory و Knowledge در Stageهای مربوط تکمیل می‌شوند |
 | SQL Server | انتخاب‌شده برای Conversation State، Task State، Clarification و Approval State | کنترل تراکنش و هم‌زمانی در `data-foundation.md` تعریف شده است |
 | Chroma | فقط در نمونه/پیاده‌سازی فعلی؛ مقصد معماری MVP Elasticsearch است | مهاجرت و حذف وابستگی فقط با Benchmark، Backfill و تست انجام شود |
 | فایل/Blob Storage | نیاز معماری مشخص، محصول/روش انتخاب نشده | تعیین در طراحی Ingestion |
 | LLM | مدل فعلی توسعه qwen3.5:4b | انتخاب Production بعد از Evaluation؛ فعلاً مانع بستن قراردادها نیست |
 | Embedding | مدل فعلی qwen3-embedding:0.6b | ثبت ابعاد، نسخه و قرارداد embedding در طراحی RAG |
-| Deployment | تصمیم قطعی نشده | خارج از تصمیم‌های لازم برای قراردادهای فعلی، اما پیش از Production باید تعیین شود |
+| Deployment | استقرار کامل Local/On-Prem الزام MVP است؛ جزئیات Container/Kubernetes و عملیات باز است | روش نصب، بسته‌بندی، نصب آفلاین و نصب مجدد تست/عملیاتی باید در Roadmap و معیار پذیرش تحویل مشخص شود |
 
 ## 7. اصلاحات لازم در اسناد موجود
 
@@ -176,7 +176,7 @@ History، Memory و Knowledge قرارداد، چرخه عمر، فیلتر دس
 
 ## 10. کار بعدی پس از این بازبینی
 
-به‌جای تغییر کد، موارد باز این سند باید در یک جلسه تصمیم‌گیری کوتاه تعیین تکلیف شوند. پس از تأیید مرحله صفر، مرحله یک طبق Roadmap مصوب اجرا می‌شود: تکمیل Dataset و Evaluation برای Tool، RAG، درخواست ترکیبی، Clarification و تست‌های امنیتی.
+این بند وضعیت زمان نگارش اولیه بازبینی Stage 0 را ثبت می‌کند. پس از آن، کار اجرایی Data Foundation آغاز شده است: SQL Server State Adapterها پیاده‌سازی و تست زنده شده‌اند و Elasticsearch History Adapter اولیه اضافه شده است. ادامه کار باید طبق Roadmap بازنگری‌شده و پس از اجرای تست‌های واقعی Elasticsearch پیش برود.
 
 بهبود انتخاب ابزار در این مسیر متوقف نمی‌شود؛ اما فقط در چرخه بهبود مستمر و بر اساس نتایج Evaluation کل سیستم انجام خواهد شد.
 
@@ -214,7 +214,7 @@ History، Memory و Knowledge قرارداد، چرخه عمر، فیلتر دس
 - Semantic Engine مستقل از LLM و DW است؛ KPI و Business Rule باید با Product Owner و مالک DW توافق شوند.
 - تیکت‌های تأییدشده منبع RAG در MVP هستند؛ Ticketing workflow کامل خارج از MVP است.
 - Stage 1 به End-to-End Evaluation ارتقا می‌یابد؛ Router/Planner تا زمان وجود شواهد ارزیابی Freeze می‌ماند.
-- Authentication/Authorization واقعی هنوز قابلیت پیاده‌سازی‌شده محسوب نمی‌شود؛ پیش‌نیاز Production و معیار پذیرش اجباری است.
+- Authentication/Authorization واقعی هنوز قابلیت پیاده‌سازی‌شده محسوب نمی‌شود؛ اتصال به هویت و مجوزهای پرسیس باید پیش از پذیرش عملیاتی MVP برقرار شود و سخت‌سازی نهایی در Stage 8 انجام شود.
 
 ### وضعیت بستن Stage 0
 
