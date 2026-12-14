@@ -9,7 +9,7 @@
 2. **Deterministic execution:** Python طرح را اعتبارسنجی می‌کند و Executor فقط Actionهای مجاز و معتبر را اجرا می‌کند.
 3. **Provider independence:** منطق کاربردی نباید به MCP، Ollama، Elasticsearch، SQL Server یا Streamlit وابسته باشد.
 4. **State is not memory:** وضعیت کار نیمه‌تمام مکالمه از حافظه بلندمدت کاربر جداست.
-5. **Operational data vs knowledge:** داده زنده ERP/Ticketing از طریق Provider عملیاتی دریافت می‌شود؛ RAG برای دانش و محتوای تاریخی است.
+5. **Operational data vs knowledge:** داده زنده ERP از طریق Provider عملیاتی دریافت می‌شود؛ RAG برای مستندات سازمانی و تیکت‌های تأییدشده است؛ بازیابی History مکالمات Repository مستقل دارد.
 6. **Explicit side effects:** عملیات تغییردهنده داده باید دارای سطح ریسک، سیاست تأیید و کنترل تکرار باشد.
 7. **Traceability:** تصمیم، Plan، Action، نتیجه ابزار و منبع پاسخ باید قابل ردیابی باشند.
 
@@ -143,7 +143,7 @@ Infrastructure
 - Ingestion دوره‌ای/دستی، خارج از مسیر هر پیام کاربر
 - Retrieval با Metadata، فیلتر دسترسی، امتیاز و Provenance
 - خروجی ساختاریافته شامل Document/Chunk/Page/Score/Version
-- RAG برای دانش و تاریخچه؛ نه وضعیت لحظه‌ای Ticket یا ERP
+- RAG برای اسناد و دانش سازمانی/تیکت‌های تأییدشده؛ نه وضعیت لحظه‌ای Ticket یا ERP و نه جایگزین Conversation History
 
 ### Persistence Providers
 - Conversation History، User Memory و Company Knowledge هرکدام Repository/Provider مستقل روی Elasticsearch دارند.
@@ -164,7 +164,7 @@ Infrastructure
 - Purchase
 - Knowledge
 - Marketing و Inventory در توسعه‌های بعدی
-- Ticketing فقط به‌عنوان Integration مستقل در توسعه آتی؛ خارج از MVP
+- تیکت‌های تأییدشده به‌عنوان منبع Knowledge در RAG MVP؛ گردش‌کار کامل Ticketing به‌عنوان Integration مستقل خارج از MVP
 
 این Capabilityها Tool Group، قواعد، Workflow و Context تخصصی خود را دارند؛ اما در نسخه اول Agent یا Orchestrator مستقل نیستند. Orchestrator مرکزی آن‌ها را در چارچوب Domain فعال هماهنگ می‌کند.
 
@@ -217,11 +217,10 @@ AIAssistant/
 
 ## 7. موارد خارج از محدوده فعلی
 
-- ERP Login، SSO، JWT و اتصال هویت واقعی
-- فعال‌سازی Authentication/Authorization
-- استقرار On-Prem و Deployment Automation
-- بازنویسی ERP MCP Server
-- ساخت سیستم Ticketing جدید
+- پیاده‌سازی SSO یا سامانه احراز هویت جدید؛ محصول باید به هویت/مجوز موجود پرسیس متصل شود.
+- سخت‌سازی Production، HA و ظرفیت‌سنجی نهایی؛ اصل استقرار کامل Local/On-Prem و کنترل دسترسی پرسیس جزو معیار تحویل MVP است.
+- بازنویسی ERP MCP Server؛ Adapter و قرارداد سمت AI کافی است.
+- ساخت سیستم Ticketing جدید یا گردش‌کار کامل Ticketing؛ تیکت‌های تأییدشده به‌عنوان منبع RAG در MVP باقی می‌مانند.
 - مهاجرت Vector Store بدون Benchmark
 - Multi-agent distributed orchestration
 
@@ -374,7 +373,7 @@ Analytics Provider فقط Query Plan ساختاریافته و معتبر دری
 
 ### 10.4 تفکیک مسئولیت
 
-تیم AI مسئول Semantic Engine، فهم درخواست، اعتبارسنجی، ساخت Plan، Provider Adapter سمت خود، نرمال‌سازی نتیجه و پاسخ است. طراحی مدل DW، Fact/Dimension، ETL/ELT، کیفیت و تازگی داده و نگهداری DW مسئولیت تیم DW است. قرارداد اتصال و معنای KPI مسئولیت مشترک و نیازمند توافق است.
+تیم AI مسئول Semantic Engine، فهم درخواست، اعتبارسنجی، ساخت Plan، Provider Adapter سمت خود، نرمال‌سازی نتیجه و پاسخ است. مطابق RACI سند محصول، مسئولیت اصلی طراحی و پیاده‌سازی DW و ETL/ELT با مشاور است و تیم توسعه AI مجری آن نیست؛ اگر تیم DW جداگانه‌ای کار را اجرا کند، مسئولیت تحویل با مشاور باقی می‌ماند. قرارداد اتصال و معنای KPI مسئولیت مشترک و نیازمند توافق است.
 
 ### 10.5 امنیت و ردیابی
 
