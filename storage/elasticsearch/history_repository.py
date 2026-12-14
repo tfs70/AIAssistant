@@ -189,12 +189,14 @@ class ElasticsearchConversationHistoryRepository:
                 },
             }
         }
-        await self._client.indices.create(
-            index=self._conversation_index, **conversation_mapping, ignore=400
-        )
-        await self._client.indices.create(
-            index=self._message_index, **message_mapping, ignore=400
-        )
+        if not await self._client.indices.exists(index=self._conversation_index):
+            await self._client.indices.create(
+                index=self._conversation_index, **conversation_mapping
+            )
+        if not await self._client.indices.exists(index=self._message_index):
+            await self._client.indices.create(
+                index=self._message_index, **message_mapping
+            )
 
     def _validate_owner(self, record: Any, access_context: AccessContext) -> None:
         if (
@@ -340,6 +342,15 @@ class ElasticsearchConversationHistoryRepository:
         if not conversation or conversation.status is ConversationStatus.DELETED:
             raise RepositoryNotFoundError("Conversation was not found.")
         document = _message_document(message, idempotency_key)
+        if self._embed_text is not None:
+            vector = self._embed_text(message.content)
+            if hasattr(vector, "__await__"):
+                vector = await vector
+            if len(vector) != self._vector_dimensions:
+                raise RepositoryValidationError(
+                    "Message embedding dimension does not match the History index mapping."
+                )
+            document["embedding"] = vector
         document_id = _stable_id(
             access_context.company_id, access_context.user_id,
             message.conversation_id, idempotency_key,
@@ -412,7 +423,7 @@ class ElasticsearchConversationHistoryRepository:
                 query={"bool": {
                     "must": [{"multi_match": {
                         "query": query,
-                        "fields": ["content^3", "metadata.search_text"],
+                        "fields": ["content^3"],
                         "type": "best_fields",
                     }}],
                     "filter": filters,
@@ -478,7 +489,7 @@ class ElasticsearchConversationHistoryRepository:
                 {"term": {"user_id": access_context.user_id}},
                 {"term": {"status": ConversationStatus.DELETED.value}},
             ]}},
-            size=self._max_limit,
+            size=10000,
             source=["conversation_id"],
         )
         return [
