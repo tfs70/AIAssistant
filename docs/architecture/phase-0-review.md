@@ -73,7 +73,7 @@
 | تاریخچه مکالمه | خود سامانه دستیار | نگهداری پیام‌ها و بازیابی در محدوده مجاز | فقط مالک مکالمه یا نقش مجاز به آن دسترسی دارد |
 | Conversation State و Task State | خود سامانه دستیار | نگهداری کار نیمه‌تمام و وضعیت انتظار | با History و Long-term Memory یکی نیست |
 | Long-term User Memory | خود سامانه دستیار، منتسب به یک User | نگهداری Factهای پایدار و مفید | جداسازی قطعی بین کاربران |
-| Embedding و Index | مشتق‌شده از اسناد مجاز در MVP | تسریع Retrieval | در MVP فقط اسناد شرکت؛ توسعه منابع دیگر در مراحل بعد |
+| Embedding و Index | مشتق‌شده از اسناد و تیکت‌های تأییدشده مجاز در MVP | تسریع Retrieval | ACL و Provenance برای هر دو نوع منبع الزامی است |
 
 ### موارد نیازمند تکمیل
 
@@ -208,7 +208,7 @@ History، Memory و Knowledge قرارداد، چرخه عمر، فیلتر دس
 
 ### تصمیم‌های تکمیلی پیشنهادی
 
-- Data Warehouse، مدل فیزیکی، ETL/ELT، کیفیت و نگهداری داده خارج از Scope تیم AI است.
+- Data Warehouse، مدل فیزیکی و ETL/ELT خارج از Scope تیم توسعه AI است؛ مطابق RACI سند محصول مسئولیت اصلی آن‌ها با مشاور است.
 - Semantic Engine، Analytics Request Pipeline، Analytics Provider Port/Adapter سمت AI، Query Validation و Response/Provenance داخل Scope تیم AI هستند.
 - Analytics یک مسیر مستقل از ERP Tool Execution است و از Orchestrator مشترک استفاده می‌کند.
 - Semantic Engine مستقل از LLM و DW است؛ KPI و Business Rule باید با Product Owner و مالک DW توافق شوند.
