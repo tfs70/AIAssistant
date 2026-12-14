@@ -40,6 +40,7 @@ class FakeElasticsearch:
         self.last_search = None
 
     async def create(self, index, id, document, **kwargs):
+        self.last_create = {"index": index, "id": id, "document": document, **kwargs}
         key = (index, id)
         if key in self.documents:
             raise FakeApiError(409)
@@ -137,6 +138,15 @@ def test_create_and_get_conversation_are_owner_scoped():
     assert asyncio.run(repository.get_conversation("conversation-1", ACCESS)) == make_conversation()
     other_user = AccessContext(company_id="company-1", user_id="user-2")
     assert asyncio.run(repository.get_conversation("conversation-1", other_user)) is None
+
+
+def test_create_conversation_waits_until_document_is_searchable():
+    client = FakeElasticsearch()
+    repository = ElasticsearchConversationHistoryRepository(client)
+
+    asyncio.run(repository.create_conversation(make_conversation(), ACCESS))
+
+    assert client.last_create["refresh"] == "wait_for"
 
 
 def test_repository_rejects_record_owner_mismatch_before_write():
