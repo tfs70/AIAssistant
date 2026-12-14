@@ -51,7 +51,7 @@
 | Shared Core و Domain Package | در معماری تعریف شده | حفظ قابلیت توسعه برای حوزه‌های دیگر بدون شرط‌های صنعت‌محور در Core | حفظ تصمیم؛ تکمیل قرارداد Domain Package و نسخه‌بندی |
 | Orchestration | Orchestrator مرکزی و Plan-based در طراحی تعریف شده | هماهنگی ERP، RAG، Memory و Analytics در یک جریان کنترل‌شده | توسعه تدریجی Orchestrator؛ بدون Multi-Agent پیچیده در MVP |
 | ERP Integration | ERP MCP موجود و Provider boundary تعریف شده | پشتیبانی از Adapterهای متنوع و کنترل دسترسی | تکمیل Generic Connector/Provider contract و Permission enforcement |
-| Data Warehouse | خارج از مالکیت تیم AI | اتصال استاندارد و امن به سرویس تحلیلی تیم DW | تعریف Integration Contract مشترک؛ عدم طراحی یا پیاده‌سازی DW توسط تیم AI |
+| Data Warehouse | مسئولیت اصلی مشاور طبق سند محصول؛ خارج از Scope تیم توسعه AI | اتصال استاندارد و امن به سرویس تحلیلی DW | تعریف Integration Contract مشترک؛ تیم توسعه AI DW را طراحی/پیاده‌سازی نمی‌کند |
 | Analytics Request Path | مسیر مستقل و کامل هنوز تثبیت نشده | تبدیل پرسش طبیعی به درخواست تحلیلی معتبر و قابل اجرا | ایجاد Analytical Request Pipeline مستقل از ERP Tool Path |
 | Semantic Engine | به‌صورت ماژول مستقل تعریف نشده | تعریف KPI، Dimension، اصطلاحات فارسی، واحدها، تقویم و قواعد کسب‌وکار | ایجاد Semantic Engine مستقل و نسخه‌بندی‌شده |
 | Analytics Provider | Provider مستقل وجود ندارد | اتصال از طریق API، MCP یا Query Builder | تعریف Port و Adapter؛ وابسته نکردن Core به پروتکل DW |
@@ -324,7 +324,7 @@ Analytics Provider یک Port در Core و یک یا چند Adapter در Infrastr
 
 ### 5.2 خارج از MVP یا مؤخر
 
-- طراحی و پیاده‌سازی Data Warehouse و ETL/ELT توسط تیم توسعه AI؛ این کار مسئولیت اصلی مشاور طبق سند محصول است.
+- طراحی و پیاده‌سازی Data Warehouse و ETL/ELT توسط تیم توسعه AI انجام نمی‌شود؛ مسئولیت اصلی این بخش طبق سند محصول با مشاور است.
 - ساخت Query Builder عمومی توسط تیم AI؛ مگر قرارداد جداگانه‌ای تصویب شود.
 - SQL آزاد تولیدشده توسط LLM.
 - Ticketing کامل و گردش‌کارهای آن.
@@ -357,7 +357,7 @@ Roadmap زیر نسخه پیشنهادی اصلاح‌شده است. ترتیب 
 - Stage 3 همچنان RAG است.
 - Stage 4 ابزارها و Integrationها را پوشش می‌دهد، اما Analytics Provider به‌عنوان Adapter اضافه می‌شود.
 - Stage 5 جدید و مستقل برای Semantic Engine و Analytics اضافه می‌شود.
-- Stage 6 Orchestration را کامل می‌کند؛ Ticketing از MVP حذف می‌شود و فقط در Roadmap توسعه آتی می‌تواند جداگانه تعریف شود.
+- Stage 6 Orchestration را کامل می‌کند؛ گردش‌کار کامل Ticketing خارج از MVP است، اما تیکت‌های تأییدشده در Stage 3 منبع RAG هستند.
 - Stage 1 از ارزیابی صرفاً Routing به End-to-End Evaluation ارتقا می‌یابد.
 - Router/Planner در حال حاضر موضوع پروژه بهینه‌سازی مستقل نیست؛ اصلاح آن فقط از نتایج Stage 1 و ارزیابی کل سیستم ناشی می‌شود.
 
@@ -393,7 +393,8 @@ RACI این جدول، ماتریس اجرایی بازنویسی‌شده بر 
 | APIهای پرسیس و اتصال هویت/مجوز | C | A | C | R؛ با همکاری مالک ERP |
 | طراحی فنی Chatbot و UI | C | A | R/C | R |
 | پنل مدیریت | C | A | C | R |
-| امنیت، Audit و کنترل دسترسی | A (سیاست محصول) | A (تصمیم فنی) | C | R |
+| سیاست امنیت و دسترسی محصول | A | C | C | I |
+| طراحی فنی و پیاده‌سازی امنیت، Audit و کنترل دسترسی | C | A | C | R |
 | تست تخصصی AI و پذیرش | A (پذیرش محصول) | C | R (ارزیابی تخصصی) | R (تست فنی) |
 | استقرار اولیه و مستندسازی/انتقال دانش | I | A | R/C | R |
 
