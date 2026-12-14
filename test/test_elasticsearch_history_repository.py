@@ -61,7 +61,7 @@ class FakeElasticsearch:
                 "_score": 1.0,
                 "_seq_no": 0,
                 "_primary_term": 1,
-                "highlight": {"content": [source["content"][:100]]},
+                "highlight": {"content": [source["content"][:100]]} if "content" in source else {},
             })
         return {"hits": {"hits": hits[:size]}}
 
