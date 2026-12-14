@@ -512,7 +512,6 @@ class ElasticsearchConversationHistoryRepository:
                 {"term": {"status": ConversationStatus.DELETED.value}},
             ]}},
             size=10000,
-            source=["conversation_id"],
         )
         return [
             hit["_source"]["conversation_id"]
