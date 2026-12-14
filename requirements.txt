@@ -20,3 +20,5 @@ mem0ai==2.2.1
 # uvicorn
 
 aioodbc>=0.5,<1.0
+
+elasticsearch[async]>=8.15,<10
