@@ -6,7 +6,7 @@
 
 ## مرجع بازنگری معماری
 
-سند [بازنگری معماری، محدوده، نقشه راه و RACI](./revised-architecture-and-scope.md) مرجع پیشنهادی جدید برای هم‌راستاسازی معماری پروژه با انتظارات محصول است. این سند شامل Gap Analysis، معماری اصلاح‌شده با Semantic Engine و Analytics Provider، محدوده مسئولیت تیم AI در برابر Data Warehouse، Roadmap و RACI است.
+سند [بازنگری معماری، محدوده، نقشه راه و RACI](./revised-architecture-and-scope.md) مرجع معماری پیشنهادی است و [ماتریس انطباق با سند مدیر محصول](./product-alignment-matrix.md) نگاشت ۲۱ حوزه محصول، MVP و فازبندی را ثبت می‌کند. این سند شامل Gap Analysis، معماری اصلاح‌شده با Semantic Engine و Analytics Provider، محدوده مسئولیت تیم AI در برابر Data Warehouse، Roadmap و RACI است.
 
 تا زمان تأیید این سند، تصمیم‌های قبلی معماری که با آن تعارض ندارند معتبر می‌مانند. سند بازنگری، Data Warehouse را خارج از Scope تیم AI قرار می‌دهد؛ اما Semantic Engine، Analytics Request Pipeline و Analytics Provider سمت AI را داخل Scope نگه می‌دارد.
 
@@ -30,11 +30,12 @@
 - PostgreSQL به پروژه اضافه نمی‌شود؛ از SQL Server موجود استفاده می‌کنیم
 - طراحی، پیاده‌سازی و نگهداری Data Warehouse و ETL/ELT خارج از Scope تیم AI است.
 - اتصال به سرویس تحلیلی DW از طریق قرارداد و Analytics Provider در Scope تیم AI است.
-- Ticketing خارج از MVP است؛ هرگونه Integration آن به تصمیم و مرحله توسعه آتی موکول می‌شود.
+- گردش‌کار کامل Ticketing خارج از MVP است؛ اما تیکت‌های تأییدشده باید در صورت ارائه منبع و مجوز، به‌عنوان منبع RAG در MVP قابل استفاده باشند.
 
 ## اسناد
 
 - [بازنگری معماری، محدوده، Roadmap و RACI](./revised-architecture-and-scope.md)
+- [ماتریس انطباق با سند مدیر محصول](./product-alignment-matrix.md)
 - [قراردادهای Semantic Engine و Analytics Provider](./analytics-contracts.md)
 - [ADR-002 — مرزبندی Semantic Engine و Analytics Provider](./decisions/ADR-002-semantic-analytics-boundary.md)
 - [Phase 1 — Evaluation Baseline & Test Strategy](../evaluation/phase-1-baseline.md)
@@ -66,7 +67,7 @@
 - SQL Server مخزن اصلی Stateهای عملیاتی/تراکنشی شامل Conversation State، Task State، Clarification و Approval است.
 - PostgreSQL در معماری MVP استفاده نمی‌شود.
 - History، Memory و Knowledge حتی با وجود موتور مشترک، قرارداد و Index مستقل دارند.
-- Data Warehouse توسط تیم مالک DW طراحی و نگهداری می‌شود؛ تیم AI مسئول Semantic Engine، مسیر تحلیلی و اتصال Provider سمت خود است.
+- مطابق سند محصول، مسئولیت اصلی طراحی/پیاده‌سازی DW و ETL/ELT با مشاور است؛ تیم توسعه AI فقط Semantic Engine، مسیر تحلیلی و Provider Adapter سمت خود را می‌سازد. اگر مجری DW جدا باشد، زیر مسئولیت تحویل مشاور تعریف می‌شود.
 - بهینه‌سازی Router/Planner فعلاً Freeze است و فقط با شواهد Evaluation سرتاسری بازنگری می‌شود.
 
 ## معیار تکمیل بازنگری معماری
