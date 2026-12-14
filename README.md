@@ -23,7 +23,7 @@
 ## وضعیت جاری
 
 - **SQL Server State Foundation:** چهار Repository و Integration Test واقعی SQL Server با موفقیت اجرا شده‌اند.
-- **Elasticsearch Conversation History:** Adapter اولیه، mappingهای مستقل Conversation/Message و تست واحد/Integration opt-in اضافه شده‌اند؛ تست واقعی Elasticsearch هنوز باید در محیط توسعه اجرا شود.
+- **Elasticsearch Conversation History:** Adapter اولیه، mappingهای مستقل Conversation/Message و تست واحد/Integration opt-in اضافه شده‌اند؛ تست واقعی Elasticsearch هنوز باید در محیط توسعه اجرا شود. تضمین اتمیک تعارض یک `message_id` با دو Idempotency Key متفاوت در رقابت هم‌زمان هنوز نیازمند تصمیم درباره ledger تراکنشی است.
 - **Elasticsearch User Memory:** مرحله بعد پس از تثبیت History.
 - **Company Knowledge/RAG:** Stage مستقل بعدی؛ Index و Lifecycle آن با History و Memory مشترک نخواهد بود.
 
