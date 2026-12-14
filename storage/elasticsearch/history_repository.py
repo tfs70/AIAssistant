@@ -227,6 +227,7 @@ class ElasticsearchConversationHistoryRepository:
                 index=self._conversation_index,
                 id=conversation.conversation_id,
                 document=_conversation_document(conversation),
+                refresh="wait_for",
             )
         except Exception as exc:
             if getattr(exc, "status_code", None) == 409:
