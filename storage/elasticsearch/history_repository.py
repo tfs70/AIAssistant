@@ -422,7 +422,7 @@ class ElasticsearchConversationHistoryRepository:
             raise RepositoryValidationError("Search query must not be empty.")
         try:
             mode = HistorySearchMode(mode)
-        except ValueError as exc:
+        except (TypeError, ValueError) as exc:
             raise RepositoryValidationError("Unsupported history search mode.") from exc
         self._validate_limit(limit)
         filters = [
