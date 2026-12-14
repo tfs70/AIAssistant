@@ -6,7 +6,7 @@
 
 - **سند نیازمندی مدیر محصول:** `Enterprise AI Platform — Product Feature List & Technical Scope of Work v1.0` (فایل مرجع ارائه‌شده در پروژه).
 - [ماتریس انطباق ۲۱ حوزه محصول، MVP و RACI](docs/architecture/product-alignment-matrix.md)
-- [بازنگری معماری، Scope، Roadmap و RACI](docs/architecture/revised-architecture-and-scope.md)
+- [بازنگری معماری، Scope، Roadmap و مسئولیت‌ها](docs/architecture/revised-architecture-and-scope.md)
 - [راهنمای مستندات معماری](docs/architecture/README.md)
 - [قراردادهای Data Foundation](docs/architecture/data-foundation.md)
 - [قراردادهای Semantic Engine و Analytics Provider](docs/architecture/analytics-contracts.md)
@@ -15,96 +15,48 @@
 ## مرزهای مهم Scope
 
 - تیم توسعه AI مسئول Core، Orchestration، RAG، History/Memory، Tool/Provider adapters و Semantic/Analytics pipeline سمت AI است.
-- طبق RACI سند محصول، مسئولیت اصلی طراحی و پیاده‌سازی Data Warehouse و ETL/ELT با مشاور است؛ تیم توسعه AI این بخش را پیاده‌سازی نمی‌کند.
+- مطابق RACI سند محصول، مسئولیت اصلی طراحی و پیاده‌سازی Data Warehouse و ETL/ELT با مشاور است؛ تیم توسعه AI این بخش را پیاده‌سازی نمی‌کند.
 - تیکت‌های تأییدشده می‌توانند منبع RAG در MVP باشند؛ گردش‌کار کامل Ticketing در MVP نیست.
 - استقرار Local/On-Prem و یکپارچگی واقعی مجوزهای پرسیس معیار تحویل MVP هستند؛ سخت‌سازی و آمادگی Production در Stage 8 تکمیل می‌شود.
-- وضعیت «در معماری» یا «در کد» به معنی Production-ready بودن نیست؛ فقط تست اجراشده و گزارش‌شده، تأیید اجرایی محسوب می‌شود.
+- سورس‌کد، Semantic Model، Promptها، ابزارها، تنظیمات، Evaluation Dataset و مستندات اختصاصی باید در اختیار شرکت باشند؛ جزئیات مالکیت و مجوز اجزای ثالث باید ثبت شود.
 
 ## وضعیت جاری
 
-- SQL Server State Foundation: چهار Repository و Integration Test واقعی SQL Server با موفقیت اجرا شده‌اند.
-- Elasticsearch Conversation History: Adapter اولیه، mappingهای مستقل Conversation/Message و تست واحد/Integration opt-in اضافه شده‌اند؛ تست واقعی Elasticsearch هنوز باید در محیط توسعه اجرا شود.
-- Elasticsearch User Memory: مرحله بعد پس از تثبیت History.
-- Company Knowledge/RAG: Stage مستقل بعدی؛ Index و Lifecycle آن با History و Memory مشترک نخواهد بود.
+- **SQL Server State Foundation:** چهار Repository و Integration Test واقعی SQL Server با موفقیت اجرا شده‌اند.
+- **Elasticsearch Conversation History:** Adapter اولیه، mappingهای مستقل Conversation/Message و تست واحد/Integration opt-in اضافه شده‌اند؛ تست واقعی Elasticsearch هنوز باید در محیط توسعه اجرا شود.
+- **Elasticsearch User Memory:** مرحله بعد پس از تثبیت History.
+- **Company Knowledge/RAG:** Stage مستقل بعدی؛ Index و Lifecycle آن با History و Memory مشترک نخواهد بود.
 
----
+## راه‌اندازی محیط توسعه (Windows / PowerShell)
 
-## Setup Environment
-
-
-```bash
-
+```powershell
 py -3.12 -m venv .venv
-python -m venv .venv
-.venv\Scripts\activate
-
-python -m pip list
-python -m pip install -r .\requirements.txt -U
-python -m pip list
-
-deactivate
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
+## تست‌ها
 
+تست‌های سریع:
 
+```powershell
+python -m pytest -q
+```
 
-<!-- 
+تست زنده SQL Server فقط با دیتابیس تست اختصاصی:
 
-ollama serve
-ollama list
-ollama pull gemma3:1b
-ollama pull qwen3-embedding:0.6b
+```powershell
+$env:PERSIS_AI_SQLSERVER_DSN = "<ODBC connection string for a dedicated test database>"
+python -m pytest -q test/integration/test_sql_server_data_foundation.py
+```
 
+تست زنده Elasticsearch فقط با Indexهای موقت و یک Cluster توسعه:
 
+```powershell
+$env:PERSIS_AI_ELASTICSEARCH_URL = "http://localhost:9200"
+python -m pytest -q test/integration/test_elasticsearch_history_repository.py
+```
 
+در صورت نیاز به احراز هویت Elasticsearch، از متغیرهای محیطی `PERSIS_AI_ELASTICSEARCH_API_KEY` یا `PERSIS_AI_ELASTICSEARCH_USERNAME` و `PERSIS_AI_ELASTICSEARCH_PASSWORD` استفاده کن. Secretها را در Source Code، فایل Commit‌شده یا پیام گفتگو قرار نده.
 
-python -m test.test_real_multi_conversation 
-python -m test.test_context 
-python -m test.test_real_long_memory_conversation
-python -m test.test_fact_extractor
-python -m test.test_real_full_conversation
-python -m test.test_long_memory_multi_user
-python -m test.test_embedding
-python -m test.test_embedding_multiple
-python -m test.test_embedding_similarity
-python -m test.test_rag
-python -m test.test_rag_retrieval
-python -m test.test_context_with_rag
-python -m test.test_real_full_conversation_with_rag
-python -m test.test_real_generator_with_mcp
-python -m test.test_real_full_conversation_with_mcp
-python -m test.test_real_mcp_server
-python -m test.test_tool_selection_benchmark
-python -m test.test_real_generator_with_mcp
-python -m test.test_real_generator_with_mcp
-python -m test.test_real_conversation_with_mcp
-python -m test.smoke_mem0_pilot
-python -m pytest test/test_mem0_isolation.py -v -s
-python -u -m pytest test/test_mem0_isolation.py -vv -s --override-ini="python_functions=test_*"
-
-
-python -m streamlit run ui/streamlit_app.py   
--->
-
-
-
-
-## پاک‌سازی حافظه‌های تستی، بدون حذف Vector Store#
-Set-Location "D:\__Personal\Projects\AIAssistant"
-
-# حذف تاریخچه گفتگوها و پیام‌های ذخیره‌شده
-Remove-Item ".\data\chat_memory.json" `
-    -Force -ErrorAction SilentlyContinue
-
-# حذف واقعیت‌ها و حافظه بلندمدت کاربران آزمایشی
-Remove-Item ".\data\long_memory.json" `
-    -Force -ErrorAction SilentlyContinue
-
-# اطمینان از باقی ماندن Vector Store
-if (Test-Path ".\data\chroma_db") {
-    Write-Host "Chroma Vector Store preserved."
-} else {
-    Write-Warning "Chroma Vector Store not found!"
-}
-
-Write-Host "Chat and long-memory cleanup completed."
+**هشدار:** تست‌های Integration را به دیتابیس یا Cluster عملیاتی وصل نکن. تست Elasticsearch از Indexهای تصادفی با پیشوند `persis-ai-test-` استفاده می‌کند و آن‌ها را در پایان حذف می‌کند.
