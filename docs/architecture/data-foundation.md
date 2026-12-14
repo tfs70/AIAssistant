@@ -426,6 +426,18 @@ SQL Server فقط metadata قابل جست‌وجو، وضعیت، نسخه و J
 - Memory Port هر دو عملیات جست‌وجوی معنایی/متنی و فهرست‌کردن Factهای فعال را ارائه می‌دهد؛ شکل Query و موتور جست‌وجو جزئیات Adapter است.
 - حذف Memory از طریق قرارداد Repository انجام می‌شود و Adapter موظف است آن را از نتایج Retrieval بعدی خارج کند.
 
+### 17.7 وضعیت پیاده‌سازی Elasticsearch History
+
+- پیاده‌سازی اولیه `ElasticsearchConversationHistoryRepository` در `storage/elasticsearch/history_repository.py` اضافه شده است.
+- Indexهای نسخه‌دار Conversation و Message مستقل از Indexهای Memory و Company Knowledge هستند.
+- فیلترهای `company_id` و `user_id` در Queryهای خواندن و جست‌وجو اعمال می‌شوند.
+- Messageها با عملیات Create و شناسه قطعی مبتنی بر Scope و Idempotency Key ثبت می‌شوند؛ retry یکسان باید همان سند را بازیابی کند.
+- Mapping فیلدهای ساختاریافته، metadata غیرقابل جست‌وجوی پیش‌فرض و dense_vector اختیاری را تعریف می‌کند.
+- جست‌وجوی lexical پیاده‌سازی شده است. جست‌وجوی semantic/hybrid فقط زمانی قابل استفاده است که embedding provider سازگار به Adapter تزریق شود؛ Adapter در صورت نبود Provider نباید بی‌صدا به lexical تنزل کند.
+- تست واحد در `test/test_elasticsearch_history_repository.py` و تست زنده opt-in در `test/integration/test_elasticsearch_history_repository.py` اضافه شده‌اند.
+- تست زنده هنوز در محیط توسعه اجرا نشده است؛ تا اجرای آن، این Adapter Production-ready تلقی نمی‌شود.
+- محدودیت فعلی: کنترل تعارض `message_id` در برابر دو Idempotency Key متفاوت، پیش از درج بررسی می‌شود؛ برای تضمین اتمیک این قید در رقابت هم‌زمان بین دو کلید، به قید یکتایی/ledger تراکنشی مستقل نیاز است. این موضوع پیش از اعلام تکمیل قرارداد Idempotency باید تعیین تکلیف شود.
+
 
 ## 14. RequestContext و مرز اعتماد
 
