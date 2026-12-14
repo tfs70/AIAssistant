@@ -420,6 +420,10 @@ class ElasticsearchConversationHistoryRepository:
     ) -> Sequence[MessageSearchResult]:
         if not query or not query.strip():
             raise RepositoryValidationError("Search query must not be empty.")
+        try:
+            mode = HistorySearchMode(mode)
+        except ValueError as exc:
+            raise RepositoryValidationError("Unsupported history search mode.") from exc
         self._validate_limit(limit)
         filters = [
             {"term": {"company_id": access_context.company_id}},
