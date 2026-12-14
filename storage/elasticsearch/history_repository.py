@@ -351,13 +351,31 @@ class ElasticsearchConversationHistoryRepository:
                     "Message embedding dimension does not match the History index mapping."
                 )
             document["embedding"] = vector
+        existing_message = await self._search_one(
+            self._message_index,
+            {"bool": {"filter": [
+                {"term": {"message_id": message.message_id}},
+                {"term": {"company_id": access_context.company_id}},
+                {"term": {"user_id": access_context.user_id}},
+                {"term": {"conversation_id": message.conversation_id}},
+            ]}},
+        )
+        if existing_message:
+            existing_source = existing_message["_source"]
+            if existing_source != document:
+                raise RepositoryConflictError(
+                    "Message ID was reused with a different idempotency key or payload."
+                )
+            return _message_record(existing_source)
+
         document_id = _stable_id(
             access_context.company_id, access_context.user_id,
             message.conversation_id, idempotency_key,
         )
         try:
             await self._client.create(
-                index=self._message_index, id=document_id, document=document
+                index=self._message_index, id=document_id, document=document,
+                refresh="wait_for",
             )
             return message
         except Exception as exc:
