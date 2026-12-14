@@ -15,7 +15,7 @@
 - User Memory
 - Company Knowledge در قرارداد RAG، با جزئیات Ingestion و Retrieval در طراحی RAG
 
-Ticketing خارج از MVP است.
+گردش‌کار کامل Ticketing (ایجاد، تغییر وضعیت و مدیریت تیکت) خارج از MVP است؛ تیکت‌های تأییدشده می‌توانند با رعایت ACL و قرارداد منبع، به‌عنوان Company Knowledge در RAG استفاده شوند.
 
 ## 2. اصول مالکیت داده
 
