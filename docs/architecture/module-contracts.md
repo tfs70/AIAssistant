@@ -506,8 +506,8 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 ## 9. قراردادهای خارج از MVP
 
 این ماژول‌ها در معماری مرز دارند، اما پیاده‌سازی آن‌ها در MVP انجام نمی‌شود:
-- Ticketing Provider و Ticketing Knowledge Sync؛ مرحله 6.
-- Authentication/Authorization واقعی و اتصال نهایی به ERP Identity؛ Production Readiness.
+- Ticketing Provider برای عملیات کامل Search/Read/Create/Comment/Update؛ خارج از MVP. منبع RAG تیکت‌های تأییدشده در Stage 3 داخل MVP است.
+- ساخت Identity Provider یا SSO جدید خارج از Scope است؛ اتصال واقعی به هویت و مجوزهای موجود پرسیس باید پیش از پذیرش عملیاتی MVP برقرار شود. سخت‌سازی نهایی در Stage 8 تکمیل می‌شود.
 - Multi-domain runtime در یک Deployment؛ هر نصب فعلاً یک Domain فعال دارد.
 - Cache/Redis برای State؛ فقط در صورت اثبات نیاز در Benchmark.
 - Agentهای تخصصی مستقل؛ فقط در صورت اثبات ارزش در Evaluation.
@@ -578,7 +578,7 @@ Normalizer پاسخ Provider را از نظر Schema، نوع داده، واح�
 ### 12.5 مرز مالکیت
 
 - Semantic Engine، Validator، Provider Port/Adapter سمت AI، Normalizer و Response در Scope تیم AI هستند.
-- DW، Data Mart، Fact/Dimension فیزیکی، ETL/ELT و کیفیت/تازگی داده در Scope تیم DW هستند.
+- DW، Data Mart، Fact/Dimension فیزیکی و ETL/ELT در Scope تیم توسعه AI نیستند؛ مطابق سند محصول مسئولیت اصلی آن‌ها با مشاور است. کیفیت و تازگی داده نیز باید در قرارداد تحویل DW مشخص شود.
 - Semantic Definition، KPI Formula، Identity/Authorization Contract و Analytics API Contract نیازمند توافق مشترک‌اند.
 
 ### 12.6 تعامل با Orchestrator
