@@ -85,10 +85,10 @@
 - Clarification، Approval و Multi-step execution.
 - ترکیب نتایج ERP و RAG و تست جریان‌های چندنوبتی.
 
-### Stage 6 — Ticketing Integration
-- Ticketing Provider، جست‌وجو، ایجاد و تاریخچه تیکت.
-- Permission-aware retrieval و Knowledge extraction فقط در صورت تأیید.
-- Ticketing در Stageهای قبلی وارد MVP یا وابستگی اجرایی نمی‌شود.
+### Stage 6 — Orchestration & Workflow Completion
+- اتصال Scope Guard، Context Builder، Router و Planner به مسیرهای ERP، RAG، History/Memory و Analytics.
+- تکمیل Clarification، Approval، اجرای چندمرحله‌ای، خطا و نتیجه جزئی.
+- Orchestration باید از قرارداد Providerها استفاده کند و به جزئیات داخلی آن‌ها وابسته نشود.
 
 ### Stage 7 — UI & API
 - انتقال UI به مصرف‌کننده API و AssistantResponse.
@@ -121,7 +121,7 @@
 - تعریف Capabilityهای اولیه: Sales، Purchase، Marketing، Inventory و سایر موارد پس از فهرست‌برداری
 - انتقال واژگان، قواعد، Prompt Fragments، Tool Definitions و Workflowهای تخصصی از Core به Domain Package
 - نگاشت ابزارهای ERP MCP فعلی به Capabilityهای پخش
-- اتصال Ticketing MCP به‌عنوان Integration مستقل؛ مالکیت و تنظیمات آن در Domain Package مشخص می‌شود.
+- تیکت‌های تأییدشده می‌توانند از طریق منبع مجاز به RAG وارد شوند؛ اتصال کامل Ticketing برای ایجاد/مدیریت تیکت در MVP نیست.
 - تعریف Knowledge Profile و Evaluation Dataset پخش
 
 ### گام G — اثبات قابلیت تعویض حوزه
@@ -159,9 +159,9 @@
 
 ### 7.1 موارد صریحاً خارج از MVP
 
-Ticketing کامل Stage جاری MVP نیست و نباید Stage 6 این جدول را به Ticketing تعبیر کرد. Ticketing Integration فقط در یک Roadmap توسعه آتی مستقل و پس از تصویب Scope تعریف خواهد شد.
+گردش‌کار کامل Ticketing (ایجاد/مدیریت/تغییر وضعیت) خارج از MVP است؛ اما تیکت‌های تأییدشده مطابق سند محصول می‌توانند منبع RAG در Stage 3 باشند.
 
-Data Warehouse و ETL/ELT در هیچ‌یک از Stageهای تیم AI پیاده‌سازی نمی‌شوند. Stage 4 شامل Adapter سمت AI و Stage 5 شامل Semantic Engine و مسیر تحلیلی است؛ تیم DW سرویس/قرارداد سمت خود را مستقل تحویل می‌دهد.
+Data Warehouse و ETL/ELT در هیچ‌یک از Stageهای تیم توسعه AI پیاده‌سازی نمی‌شوند؛ مطابق RACI سند محصول، مسئولیت اصلی آن‌ها با مشاور است. Stage 4 شامل Analytics Provider Adapter سمت AI و Stage 5 شامل Semantic Engine و مسیر تحلیلی است.
 
 ### 7.2 قاعده اجرای مرحله‌ای
 
