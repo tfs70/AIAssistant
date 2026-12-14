@@ -180,6 +180,17 @@ def test_append_message_rejects_idempotency_key_payload_mismatch():
         asyncio.run(repository.append_message(changed, ACCESS, "same-key"))
 
 
+def test_append_message_rejects_existing_message_id_with_another_key():
+    client = FakeElasticsearch()
+    repository = ElasticsearchConversationHistoryRepository(client)
+    asyncio.run(repository.create_indices())
+    asyncio.run(repository.create_conversation(make_conversation(), ACCESS))
+    asyncio.run(repository.append_message(make_message(), ACCESS, "first-key"))
+
+    with pytest.raises(RepositoryConflictError):
+        asyncio.run(repository.append_message(make_message(), ACCESS, "second-key"))
+
+
 def test_search_messages_applies_owner_filters_in_elasticsearch_query():
     client = FakeElasticsearch()
     repository = ElasticsearchConversationHistoryRepository(client)
