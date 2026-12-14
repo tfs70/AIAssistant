@@ -4,13 +4,13 @@
 وضعیت: قرارداد مفهومی پیشنهادی؛ نیازمند توافق CTO، Product Owner و مالک Data Warehouse  
 مرجع معماری: [Revised Architecture & Scope](./revised-architecture-and-scope.md)
 
-این سند قرارداد سمت پلتفرم AI را تعریف می‌کند. قرارداد نهایی روی سیم (Wire Contract)، پروتکل، Authentication و جزئیات Provider پس از توافق با تیم DW تعیین می‌شود. هیچ‌یک از نمونه‌های این سند به معنی الزام به پیاده‌سازی DW توسط تیم AI نیست.
+این سند قرارداد سمت پلتفرم AI را تعریف می‌کند. قرارداد نهایی روی سیم (Wire Contract)، پروتکل، Authentication و جزئیات Provider پس از توافق با مشاور/مالک سرویس DW تعیین می‌شود. هیچ‌یک از نمونه‌های این سند به معنی الزام به پیاده‌سازی DW توسط تیم AI نیست.
 
 ## 1. مرز مسئولیت
 
 **تیم AI:** فهم درخواست طبیعی، Semantic Resolution، اعتبارسنجی، ساخت Query Plan، کنترل مجوز و محدودیت، Analytics Provider Adapter سمت AI، نرمال‌سازی نتیجه و پاسخ.
 
-**تیم DW:** طراحی و نگهداری Data Warehouse، مدل فیزیکی Fact/Dimension، Data Mart، ETL/ELT، کیفیت و تازگی داده، زیرساخت و سرویس تحلیلی سمت DW.
+**مشاور (مسئول اصلی طبق RACI سند محصول):** طراحی و پیاده‌سازی Data Warehouse، مدل فیزیکی Fact/Dimension، Data Mart و ETL/ELT. در صورت واگذاری اجرای فیزیکی به تیم DW جداگانه، مسئولیت تحویل و هماهنگی با مشاور باقی می‌ماند.
 
 **مشترک:** تعریف KPI و Business Rule، Dimensionهای قابل استفاده، قرارداد هویت/مجوز، API/Query schema، خطاها، SLA و تست پذیرش عددی.
 
