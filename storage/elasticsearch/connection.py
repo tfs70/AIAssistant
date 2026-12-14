@@ -29,7 +29,12 @@ def create_elasticsearch_client(
     options = {"request_timeout": 30, "max_retries": 2, "retry_on_timeout": True}
     if resolved_api_key:
         options["api_key"] = resolved_api_key
-    elif resolved_username and resolved_password:
+    elif resolved_username or resolved_password:
+        if not resolved_username or not resolved_password:
+            raise ValueError(
+                "Both PERSIS_AI_ELASTICSEARCH_USERNAME and "
+                "PERSIS_AI_ELASTICSEARCH_PASSWORD are required for basic authentication."
+            )
         options["basic_auth"] = (resolved_username, resolved_password)
 
     return AsyncElasticsearch(client_url, **options)
