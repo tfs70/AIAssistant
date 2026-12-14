@@ -21,4 +21,4 @@ mem0ai==2.2.1
 
 aioodbc>=0.5,<1.0
 
-elasticsearch[async]>=8.15,<10
+elasticsearch[async]>=9.6,<10
