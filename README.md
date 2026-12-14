@@ -1,3 +1,34 @@
+# Persis Enterprise AI Assistant
+
+پلتفرم دستیار هوشمند سازمانی On-Prem برای ERP پرسیس؛ با معماری ماژولار، اجرای کنترل‌شده ابزارها، دانش سازمانی، حافظه مکالمه و تحلیل داده مبتنی بر Semantic Engine.
+
+## مرجع محصول و معماری
+
+- **سند نیازمندی مدیر محصول:** `Enterprise AI Platform — Product Feature List & Technical Scope of Work v1.0` (فایل مرجع ارائه‌شده در پروژه).
+- [ماتریس انطباق ۲۱ حوزه محصول، MVP و RACI](docs/architecture/product-alignment-matrix.md)
+- [بازنگری معماری، Scope، Roadmap و RACI](docs/architecture/revised-architecture-and-scope.md)
+- [راهنمای مستندات معماری](docs/architecture/README.md)
+- [قراردادهای Data Foundation](docs/architecture/data-foundation.md)
+- [قراردادهای Semantic Engine و Analytics Provider](docs/architecture/analytics-contracts.md)
+- [نقشه مهاجرت و Roadmap اجرایی](docs/architecture/migration-map.md)
+
+## مرزهای مهم Scope
+
+- تیم توسعه AI مسئول Core، Orchestration، RAG، History/Memory، Tool/Provider adapters و Semantic/Analytics pipeline سمت AI است.
+- طبق RACI سند محصول، مسئولیت اصلی طراحی و پیاده‌سازی Data Warehouse و ETL/ELT با مشاور است؛ تیم توسعه AI این بخش را پیاده‌سازی نمی‌کند.
+- تیکت‌های تأییدشده می‌توانند منبع RAG در MVP باشند؛ گردش‌کار کامل Ticketing در MVP نیست.
+- استقرار Local/On-Prem و یکپارچگی واقعی مجوزهای پرسیس معیار تحویل MVP هستند؛ سخت‌سازی و آمادگی Production در Stage 8 تکمیل می‌شود.
+- وضعیت «در معماری» یا «در کد» به معنی Production-ready بودن نیست؛ فقط تست اجراشده و گزارش‌شده، تأیید اجرایی محسوب می‌شود.
+
+## وضعیت جاری
+
+- SQL Server State Foundation: چهار Repository و Integration Test واقعی SQL Server با موفقیت اجرا شده‌اند.
+- Elasticsearch Conversation History: Adapter اولیه، mappingهای مستقل Conversation/Message و تست واحد/Integration opt-in اضافه شده‌اند؛ تست واقعی Elasticsearch هنوز باید در محیط توسعه اجرا شود.
+- Elasticsearch User Memory: مرحله بعد پس از تثبیت History.
+- Company Knowledge/RAG: Stage مستقل بعدی؛ Index و Lifecycle آن با History و Memory مشترک نخواهد بود.
+
+---
+
 ## Setup Environment
 
 
