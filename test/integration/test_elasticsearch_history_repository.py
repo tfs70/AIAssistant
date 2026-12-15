@@ -53,6 +53,7 @@ async def _run_live_history_checks():
         username=TEST_ELASTICSEARCH_USERNAME,
         password=TEST_ELASTICSEARCH_PASSWORD,
         verify_certs=True,
+        use_environment=False,
     )
     suffix = uuid.uuid4().hex
     conversation_index = f"persis-ai-test-conversations-{suffix}"
