@@ -3,12 +3,18 @@
 import os
 from typing import Any, Optional
 
+from dotenv import load_dotenv
+
+# Load project-local development settings without overriding real environment variables.
+load_dotenv()
+
 
 def create_elasticsearch_client(
     url: Optional[str] = None,
     api_key: Optional[str] = None,
     username: Optional[str] = None,
     password: Optional[str] = None,
+    verify_certs: Optional[bool] = None,
 ) -> Any:
     """Create an async Elasticsearch client from explicit or environment configuration."""
     try:
@@ -28,18 +34,22 @@ def create_elasticsearch_client(
 
     options = {"request_timeout": 30, "max_retries": 2, "retry_on_timeout": True}
 
-    # Development environments may use Elasticsearch's self-signed HTTP certificate.
-    # Keep certificate verification enabled by default; disable it only when explicitly
-    # requested through PERSIS_AI_ELASTICSEARCH_VERIFY_CERTS=false.
-    verify_certs_value = os.getenv("PERSIS_AI_ELASTICSEARCH_VERIFY_CERTS", "true").strip().lower()
-    if verify_certs_value not in {"true", "false", "1", "0", "yes", "no"}:
-        raise ValueError(
-            "PERSIS_AI_ELASTICSEARCH_VERIFY_CERTS must be a boolean value."
-        )
-    verify_certs = verify_certs_value in {"true", "1", "yes"}
+    # Keep TLS verification enabled by default for HTTPS connections.
+    if verify_certs is None:
+        verify_certs_value = os.getenv(
+            "PERSIS_AI_ELASTICSEARCH_VERIFY_CERTS", "true"
+        ).strip().lower()
+        if verify_certs_value not in {"true", "false", "1", "0", "yes", "no"}:
+            raise ValueError(
+                "PERSIS_AI_ELASTICSEARCH_VERIFY_CERTS must be a boolean value."
+            )
+        resolved_verify_certs = verify_certs_value in {"true", "1", "yes"}
+    else:
+        resolved_verify_certs = verify_certs
+
     if client_url.lower().startswith("https://"):
-        options["verify_certs"] = verify_certs
-        options["ssl_show_warn"] = verify_certs
+        options["verify_certs"] = resolved_verify_certs
+        options["ssl_show_warn"] = resolved_verify_certs
 
     if resolved_api_key:
         options["api_key"] = resolved_api_key
