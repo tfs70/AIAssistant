@@ -50,13 +50,31 @@ $env:PERSIS_AI_SQLSERVER_DSN = "<ODBC connection string for a dedicated test dat
 python -m pytest -q test/integration/test_sql_server_data_foundation.py
 ```
 
-تست زنده Elasticsearch فقط با Indexهای موقت و یک Cluster توسعه:
+تست زنده Elasticsearch فقط با Indexهای موقت، Cluster توسعه و حساب اختصاصی تست:
+
+ابتدا فایل نمونه را کپی کن و مقادیر حساب تستی را در فایل محلی `.env` قرار بده:
 
 ```powershell
-$env:PERSIS_AI_ELASTICSEARCH_URL = "http://localhost:9200"
+Copy-Item .env.example .env
+```
+
+متغیرهای لازم در `.env`:
+
+```dotenv
+PERSIS_AI_ELASTICSEARCH_TEST_URL=https://elk.persisdp.com:9200
+PERSIS_AI_ELASTICSEARCH_TEST_USERNAME=persis-ai-test
+PERSIS_AI_ELASTICSEARCH_TEST_PASSWORD=your-local-secret
+```
+
+سپس:
+
+```powershell
+python -m pip install -r requirements.txt
 python -m pytest -q test/integration/test_elasticsearch_history_repository.py
 ```
 
-در صورت نیاز به احراز هویت Elasticsearch، از متغیرهای محیطی `PERSIS_AI_ELASTICSEARCH_API_KEY` یا `PERSIS_AI_ELASTICSEARCH_USERNAME` و `PERSIS_AI_ELASTICSEARCH_PASSWORD` استفاده کن. Secretها را در Source Code، فایل Commit‌شده یا پیام گفتگو قرار نده.
+این تست فقط از متغیرهای `PERSIS_AI_ELASTICSEARCH_TEST_*` استفاده می‌کند و به تنظیمات عمومی Elasticsearch برنامه fallback نمی‌کند. اگر URL تنظیم نشده باشد تست skip می‌شود؛ اگر URL وجود داشته باشد اما نام کاربری یا رمز عبور تنظیم نشده باشد، تست با خطای روشن متوقف می‌شود. اعتبارسنجی TLS برای اتصال HTTPS تست همیشه فعال است.
 
-**هشدار:** تست‌های Integration را به دیتابیس یا Cluster عملیاتی وصل نکن. تست Elasticsearch از Indexهای تصادفی با پیشوند `persis-ai-test-` استفاده می‌کند و آن‌ها را در پایان حذف می‌کند.
+**تنظیم سمت Elasticsearch:** یک کاربر اختصاصی مانند `persis-ai-test` بساز و دسترسی آن را فقط به الگوی Indexهای `persis-ai-test-*` محدود کن. این کاربر نباید دسترسی به Indexهای عملیاتی یا حساب برنامه داشته باشد. تست برای هر اجرا نام Index تصادفی می‌سازد و پس از اجرا آن‌ها را حذف می‌کند.
+
+**هشدار:** تست‌های Integration را به دیتابیس یا Cluster عملیاتی وصل نکن. فایل `.env` محلی است و نباید Commit شود؛ فقط `.env.example` بدون Secret در Git قرار می‌گیرد.
