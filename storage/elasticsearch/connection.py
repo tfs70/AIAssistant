@@ -15,6 +15,7 @@ def create_elasticsearch_client(
     username: Optional[str] = None,
     password: Optional[str] = None,
     verify_certs: Optional[bool] = None,
+    use_environment: bool = True,
 ) -> Any:
     """Create an async Elasticsearch client from explicit or environment configuration."""
     try:
@@ -24,20 +25,29 @@ def create_elasticsearch_client(
             "Elasticsearch adapter requires the 'elasticsearch' package."
         ) from exc
 
-    client_url = url or os.getenv("PERSIS_AI_ELASTICSEARCH_URL")
+    client_url = url or (
+        os.getenv("PERSIS_AI_ELASTICSEARCH_URL") if use_environment else None
+    )
     if not client_url:
         raise ValueError("PERSIS_AI_ELASTICSEARCH_URL is required.")
 
-    resolved_api_key = api_key or os.getenv("PERSIS_AI_ELASTICSEARCH_API_KEY")
-    resolved_username = username or os.getenv("PERSIS_AI_ELASTICSEARCH_USERNAME")
-    resolved_password = password or os.getenv("PERSIS_AI_ELASTICSEARCH_PASSWORD")
+    resolved_api_key = api_key or (
+        os.getenv("PERSIS_AI_ELASTICSEARCH_API_KEY") if use_environment else None
+    )
+    resolved_username = username or (
+        os.getenv("PERSIS_AI_ELASTICSEARCH_USERNAME") if use_environment else None
+    )
+    resolved_password = password or (
+        os.getenv("PERSIS_AI_ELASTICSEARCH_PASSWORD") if use_environment else None
+    )
 
     options = {"request_timeout": 30, "max_retries": 2, "retry_on_timeout": True}
 
     # Keep TLS verification enabled by default for HTTPS connections.
     if verify_certs is None:
-        verify_certs_value = os.getenv(
-            "PERSIS_AI_ELASTICSEARCH_VERIFY_CERTS", "true"
+        verify_certs_value = (
+            os.getenv("PERSIS_AI_ELASTICSEARCH_VERIFY_CERTS", "true")
+            if use_environment else "true"
         ).strip().lower()
         if verify_certs_value not in {"true", "false", "1", "0", "yes", "no"}:
             raise ValueError(
