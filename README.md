@@ -62,7 +62,7 @@ Copy-Item .env.example .env
 
 ```dotenv
 PERSIS_AI_ELASTICSEARCH_TEST_URL=https://elk.persisdp.com:9200
-PERSIS_AI_ELASTICSEARCH_TEST_USERNAME=persis-ai-test
+PERSIS_AI_ELASTICSEARCH_TEST_USERNAME=persis-app
 PERSIS_AI_ELASTICSEARCH_TEST_PASSWORD=your-local-secret
 ```
 
@@ -75,6 +75,6 @@ python -m pytest -q test/integration/test_elasticsearch_history_repository.py
 
 این تست فقط از متغیرهای `PERSIS_AI_ELASTICSEARCH_TEST_*` استفاده می‌کند و به تنظیمات عمومی Elasticsearch برنامه fallback نمی‌کند. اگر URL تنظیم نشده باشد تست skip می‌شود؛ اگر URL وجود داشته باشد اما نام کاربری یا رمز عبور تنظیم نشده باشد، تست با خطای روشن متوقف می‌شود. اعتبارسنجی TLS برای اتصال HTTPS تست همیشه فعال است.
 
-**تنظیم سمت Elasticsearch:** یک کاربر اختصاصی مانند `persis-ai-test` بساز و دسترسی آن را فقط به الگوی Indexهای `persis-ai-test-*` محدود کن. این کاربر نباید دسترسی به Indexهای عملیاتی یا حساب برنامه داشته باشد. تست برای هر اجرا نام Index تصادفی می‌سازد و پس از اجرا آن‌ها را حذف می‌کند.
+**تنظیم سمت Elasticsearch:** از حساب موجود `persis-app` برای تست استفاده کن. این حساب باید اجازه ساخت، خواندن، نوشتن و حذف Indexها را فقط برای الگوی `persis-ai-test-*` داشته باشد؛ تست نباید روی Indexهای عملیاتی اجرا شود. اگر این سطح دسترسی برای حساب فعلی تعریف نشده، باید مجوز محدود همین الگو به آن اضافه شود. تست برای هر اجرا نام Index تصادفی می‌سازد و پس از اجرا آن‌ها را حذف می‌کند.
 
 **هشدار:** تست‌های Integration را به دیتابیس یا Cluster عملیاتی وصل نکن. فایل `.env` محلی است و نباید Commit شود؛ فقط `.env.example` بدون Secret در Git قرار می‌گیرد.
