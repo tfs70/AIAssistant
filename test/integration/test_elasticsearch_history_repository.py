@@ -95,6 +95,10 @@ async def _run_live_history_checks():
         with pytest.raises(RepositoryConflictError):
             await repository.append_message(changed, access, f"idempotency-{suffix}")
     finally:
-        await client.indices.delete(index=conversation_index, ignore_unavailable=True)
-        await client.indices.delete(index=message_index, ignore_unavailable=True)
-        await client.close()
+        try:
+            await client.indices.delete(index=conversation_index, ignore_unavailable=True)
+        finally:
+            try:
+                await client.indices.delete(index=message_index, ignore_unavailable=True)
+            finally:
+                await client.close()
