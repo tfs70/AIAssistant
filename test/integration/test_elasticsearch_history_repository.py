@@ -1,5 +1,6 @@
 import asyncio
 import os
+import sys
 import uuid
 from datetime import datetime, timezone
 
@@ -20,9 +21,16 @@ from storage.elasticsearch.history_repository import (
 )
 
 
+TEST_ELASTICSEARCH_URL = os.getenv("PERSIS_AI_ELASTICSEARCH_TEST_URL")
+TEST_ELASTICSEARCH_USERNAME = os.getenv("PERSIS_AI_ELASTICSEARCH_TEST_USERNAME")
+TEST_ELASTICSEARCH_PASSWORD = os.getenv("PERSIS_AI_ELASTICSEARCH_TEST_PASSWORD")
+
 pytestmark = pytest.mark.skipif(
-    not os.getenv("PERSIS_AI_ELASTICSEARCH_URL"),
-    reason="Set PERSIS_AI_ELASTICSEARCH_URL to run live Elasticsearch integration tests.",
+    not TEST_ELASTICSEARCH_URL,
+    reason=(
+        "Set PERSIS_AI_ELASTICSEARCH_TEST_URL in .env to run live "
+        "Elasticsearch integration tests."
+    ),
 )
 
 
@@ -31,7 +39,21 @@ def test_live_elasticsearch_history_isolation_and_idempotency():
 
 
 async def _run_live_history_checks():
-    client = create_elasticsearch_client()
+    if not TEST_ELASTICSEARCH_USERNAME or not TEST_ELASTICSEARCH_PASSWORD:
+        raise RuntimeError(
+            "Elasticsearch integration tests require "
+            "PERSIS_AI_ELASTICSEARCH_TEST_USERNAME and "
+            "PERSIS_AI_ELASTICSEARCH_TEST_PASSWORD in .env."
+        )
+
+    # Integration tests must never inherit the application's general Elasticsearch
+    # credentials or TLS setting. They use only the dedicated test account and verify TLS.
+    client = create_elasticsearch_client(
+        url=TEST_ELASTICSEARCH_URL,
+        username=TEST_ELASTICSEARCH_USERNAME,
+        password=TEST_ELASTICSEARCH_PASSWORD,
+        verify_certs=True,
+    )
     suffix = uuid.uuid4().hex
     conversation_index = f"persis-ai-test-conversations-{suffix}"
     message_index = f"persis-ai-test-messages-{suffix}"
@@ -64,8 +86,10 @@ async def _run_live_history_checks():
         correlation_id=f"correlation-{suffix}",
     )
 
+    indices_created = False
     try:
         await repository.create_indices()
+        indices_created = True
         await repository.create_conversation(conversation, access)
         await repository.append_message(message, access, f"idempotency-{suffix}")
         retry = await repository.append_message(message, access, f"idempotency-{suffix}")
@@ -95,10 +119,21 @@ async def _run_live_history_checks():
         with pytest.raises(RepositoryConflictError):
             await repository.append_message(changed, access, f"idempotency-{suffix}")
     finally:
+        active_error = sys.exc_info()[0] is not None
+        cleanup_error = None
+        if indices_created:
+            for index_name in (conversation_index, message_index):
+                try:
+                    await client.indices.delete(
+                        index=index_name, ignore_unavailable=True
+                    )
+                except Exception as exc:
+                    cleanup_error = cleanup_error or exc
+
         try:
-            await client.indices.delete(index=conversation_index, ignore_unavailable=True)
-        finally:
-            try:
-                await client.indices.delete(index=message_index, ignore_unavailable=True)
-            finally:
-                await client.close()
+            await client.close()
+        except Exception as exc:
+            cleanup_error = cleanup_error or exc
+
+        if cleanup_error is not None and not active_error:
+            raise cleanup_error
