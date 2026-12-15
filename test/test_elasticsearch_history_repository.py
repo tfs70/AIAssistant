@@ -18,6 +18,7 @@ from data_contracts.models import (
 from storage.elasticsearch.history_repository import (
     ElasticsearchConversationHistoryRepository,
 )
+from test.contracts.history_repository_contract import HistoryRepositoryContract
 
 
 NOW = datetime(2026, 12, 14, 10, 0, tzinfo=timezone.utc)
@@ -226,9 +227,6 @@ def test_semantic_search_requires_an_embedding_provider():
         asyncio.run(repository.search_messages(
             "فروش", ACCESS, 10, mode=HistorySearchMode.SEMANTIC
         ))
-
-
-from test.contracts.history_repository_contract import HistoryRepositoryContract
 
 
 @pytest.fixture
