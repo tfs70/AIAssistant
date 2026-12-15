@@ -226,3 +226,29 @@ def test_semantic_search_requires_an_embedding_provider():
         asyncio.run(repository.search_messages(
             "فروش", ACCESS, 10, mode=HistorySearchMode.SEMANTIC
         ))
+
+
+from test.contracts.history_repository_contract import HistoryRepositoryContract
+
+
+@pytest.fixture
+def access_context():
+    return ACCESS
+
+
+@pytest.fixture
+def message_factory():
+    return make_message
+
+
+@pytest.fixture
+def history_repository():
+    client = FakeElasticsearch()
+    repository = ElasticsearchConversationHistoryRepository(client)
+    asyncio.run(repository.create_indices())
+    asyncio.run(repository.create_conversation(make_conversation(), ACCESS))
+    return repository
+
+
+class TestElasticsearchConversationHistoryContract(HistoryRepositoryContract):
+    """Run the shared History contract against the Elasticsearch adapter."""
