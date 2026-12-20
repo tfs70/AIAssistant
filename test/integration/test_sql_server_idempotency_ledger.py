@@ -80,6 +80,18 @@ async def _run_live_ledger_checks():
         with pytest.raises(RepositoryConflictError):
             await repository.reserve(conflicting, access)
 
+        race_key = f"race-{uuid4()}"
+        race_candidates = [
+            make_record(str(uuid4()), race_key, "sha256:race-a"),
+            make_record(str(uuid4()), race_key, "sha256:race-b"),
+        ]
+        race_outcomes = await asyncio.gather(
+            *(repository.reserve(item, access) for item in race_candidates),
+            return_exceptions=True,
+        )
+        assert sum(isinstance(item, IdempotencyRecord) for item in race_outcomes) == 1
+        assert sum(isinstance(item, RepositoryConflictError) for item in race_outcomes) == 1
+
     finally:
         try:
             async with pool.acquire() as connection:
