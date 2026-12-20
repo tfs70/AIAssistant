@@ -2,8 +2,6 @@
 
 import asyncio
 from dataclasses import replace
-from datetime import datetime, timezone
-
 import pytest
 
 from data_contracts.errors import (
@@ -56,6 +54,24 @@ class IdempotencyLedgerRepositoryContract:
 
         with pytest.raises(RepositoryConflictError):
             asyncio.run(idempotency_ledger_repository.reserve(changed, access_context))
+
+    def test_reservation_rejects_empty_idempotency_key(
+        self, idempotency_ledger_repository, access_context, idempotency_record_factory
+    ):
+        record = idempotency_record_factory()
+        invalid = replace(record, idempotency_key=" ")
+
+        with pytest.raises(RepositoryValidationError):
+            asyncio.run(idempotency_ledger_repository.reserve(invalid, access_context))
+
+    def test_reservation_rejects_non_pending_initial_status(
+        self, idempotency_ledger_repository, access_context, idempotency_record_factory
+    ):
+        record = idempotency_record_factory()
+        invalid = replace(record, status=IdempotencyStatus.COMPLETED)
+
+        with pytest.raises(RepositoryValidationError):
+            asyncio.run(idempotency_ledger_repository.reserve(invalid, access_context))
 
     def test_reservation_rejects_owner_mismatch(
         self, idempotency_ledger_repository, access_context, idempotency_record_factory
