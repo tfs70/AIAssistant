@@ -5,6 +5,9 @@ import uuid
 from datetime import datetime, timezone
 
 import pytest
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from data_contracts.errors import RepositoryConflictError
 from data_contracts.models import (
