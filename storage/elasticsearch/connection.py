@@ -3,11 +3,6 @@
 import os
 from typing import Any, Optional
 
-from dotenv import load_dotenv
-
-# Load project-local development settings without overriding real environment variables.
-load_dotenv()
-
 
 def create_elasticsearch_client(
     url: Optional[str] = None,
