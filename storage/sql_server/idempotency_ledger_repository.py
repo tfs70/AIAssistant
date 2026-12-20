@@ -1,8 +1,6 @@
 """SQL Server adapter for the Idempotency Ledger."""
 
 from datetime import datetime, timezone
-from typing import Optional
-
 from data_contracts.errors import (
     RepositoryConflictError,
     RepositoryNotFoundError,
@@ -121,7 +119,7 @@ class SqlServerIdempotencyLedgerRepository(
                 record.message_id, record.idempotency_key,
             ),
         )
-        if row is None:
+        if existing is None:
             raise RepositoryConflictError("Idempotency key or message ID already exists.") from unique_error
 
         existing_record = self._record_from_row(row)
