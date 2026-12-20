@@ -47,6 +47,7 @@ def test_build_context() -> None:
     context: str = build_context(
         messages=messages,
         facts=facts,
+        rag_context="",
         current_message="اسم من چیست؟",
     )
 
@@ -55,16 +56,16 @@ def test_build_context() -> None:
     print(context)
     print("===================")
 
-    assert "user facts:" in context
-
+    assert "===== LONG MEMORY =====" in context
     assert "name: علی" in context
     assert "job: برنامه‌نویس" in context
 
-    assert "conversation:" in context
+    assert "===== CONVERSATION =====" in context
     assert "user: سلام." in context
     assert "assistant: سلام علی." in context
 
-    assert "user: اسم من چیست؟" in context
+    assert "===== CURRENT MESSAGE =====" in context
+    assert "اسم من چیست؟" in context
 
 
 if __name__ == "__main__":
