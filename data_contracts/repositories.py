@@ -4,10 +4,10 @@ All methods are scoped by a trusted AccessContext. Implementations must enforce
 company_id and user_id in the persistence query, not after loading the record.
 
 Idempotency contract:
-- A key is scoped to the owning company, user, and logical resource.
+- A key is scoped to the owning company, user, and conversation.
 - Repeating the same key with the same immutable payload returns the original record.
 - Reusing a key with a different payload raises RepositoryConflictError.
-- Reusing a record ID with a different key also raises RepositoryConflictError.
+- Reusing a message ID with a different key raises RepositoryConflictError.
 """
 
 from datetime import datetime
@@ -22,6 +22,7 @@ from data_contracts.models import (
     ConversationRecord,
     ConversationStateRecord,
     HistorySearchMode,
+    IdempotencyRecord,
     MemoryRecord,
     MessageRecord,
     MessageSearchResult,
@@ -77,6 +78,27 @@ class ConversationHistoryRepository(Protocol):
         conversation_id: Optional[str] = None,
     ) -> Sequence[MessageSearchResult]:
         """Search only caller-visible history; ownership filters apply before ranking."""
+        ...
+
+
+class IdempotencyLedgerRepository(Protocol):
+    async def reserve(
+        self, record: IdempotencyRecord, access_context: AccessContext
+    ) -> IdempotencyRecord:
+        """Atomically reserve or return an identical reservation.
+
+        Uniqueness is enforced for both (owner, conversation, message_id) and
+        (owner, conversation, idempotency_key). A mismatch raises conflict.
+        """
+        ...
+
+    async def mark_completed(
+        self,
+        conversation_id: str,
+        message_id: str,
+        access_context: AccessContext,
+    ) -> IdempotencyRecord:
+        """Mark a reservation completed; repeated completion is idempotent."""
         ...
 
 
