@@ -122,9 +122,9 @@ class SqlServerIdempotencyLedgerRepository(
         if existing is None:
             raise RepositoryConflictError("Idempotency key or message ID already exists.") from unique_error
 
-        existing_record = self._record_from_row(row)
+        existing_record = self._record_from_row(existing)
         if (
-            row[9] != 1
+            existing[9] != 1
             or existing_record.message_id != record.message_id
             or existing_record.idempotency_key != record.idempotency_key
             or existing_record.payload_hash != record.payload_hash
