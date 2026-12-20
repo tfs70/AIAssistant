@@ -37,7 +37,7 @@ class IdempotencyLedgerRepositoryContract:
         self, idempotency_ledger_repository, access_context, idempotency_record_factory
     ):
         record = idempotency_record_factory()
-        changed = replace(record, message_id="message-2", payload_hash="sha256:other")
+        changed = replace(record, payload_hash="sha256:other")
 
         asyncio.run(idempotency_ledger_repository.reserve(record, access_context))
 
@@ -111,6 +111,22 @@ class IdempotencyLedgerRepositoryContract:
 
         assert first.status is IdempotencyStatus.COMPLETED
         assert retry == first
+
+    def test_reserve_after_completion_returns_completed_reservation(
+        self, idempotency_ledger_repository, access_context, idempotency_record_factory
+    ):
+        record = idempotency_record_factory()
+        asyncio.run(idempotency_ledger_repository.reserve(record, access_context))
+
+        completed = asyncio.run(
+            idempotency_ledger_repository.mark_completed(
+                record.conversation_id, record.message_id, access_context
+            )
+        )
+        retry = asyncio.run(idempotency_ledger_repository.reserve(record, access_context))
+
+        assert completed.status is IdempotencyStatus.COMPLETED
+        assert retry == completed
 
     def test_mark_completed_rejects_unknown_message(
         self, idempotency_ledger_repository, access_context, idempotency_record_factory
