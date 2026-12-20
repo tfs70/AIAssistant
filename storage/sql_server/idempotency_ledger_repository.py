@@ -1,6 +1,6 @@
 """SQL Server adapter for the Idempotency Ledger."""
 
-from datetime import timezone
+from datetime import datetime, timezone
 from typing import Optional
 
 from data_contracts.errors import (
@@ -154,7 +154,7 @@ class SqlServerIdempotencyLedgerRepository(
             (
                 IdempotencyStatus.COMPLETED.value,
                 IdempotencyStatus.PENDING.value,
-                sql_datetime(__import__("datetime").datetime.now(timezone.utc)),
+                sql_datetime(datetime.now(timezone.utc)),
                 conversation_id,
                 message_id,
                 access_context.company_id,
