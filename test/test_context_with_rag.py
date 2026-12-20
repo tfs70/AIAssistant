@@ -73,6 +73,11 @@ def test_context_with_rag() -> None:
         ),
     ]
 
+    rag_context: str = "\n".join(
+        document.page_content
+        for document in rag_documents
+    )
+
     # -------------------------------------------------
     # Current Message
     # -------------------------------------------------
@@ -88,7 +93,7 @@ def test_context_with_rag() -> None:
     context: str = build_context(
         messages=messages,
         facts=facts,
-        rag_documents=rag_documents,
+        rag_context=rag_context,
         current_message=current_message,
     )
 
@@ -101,7 +106,7 @@ def test_context_with_rag() -> None:
     # Verify Long Memory
     # -------------------------------------------------
 
-    assert "user facts:" in context
+    assert "===== LONG MEMORY =====" in context
     assert "name: علی" in context
     assert "job: برنامه‌نویس" in context
 
@@ -109,7 +114,7 @@ def test_context_with_rag() -> None:
     # Verify Short Memory
     # -------------------------------------------------
 
-    assert "conversation:" in context
+    assert "===== CONVERSATION =====" in context
     assert "user: سلام." in context
     assert "assistant: سلام علی." in context
 
@@ -117,7 +122,7 @@ def test_context_with_rag() -> None:
     # Verify RAG
     # -------------------------------------------------
 
-    assert "relevant documents:" in context
+    assert "===== RAG CONTEXT =====" in context
     assert "۱۲ میلیارد تومان" in context
     assert "۸۵۰ مشتری" in context
 
@@ -125,10 +130,7 @@ def test_context_with_rag() -> None:
     # Verify Current Message
     # -------------------------------------------------
 
-    assert (
-        "user: فروش شرکت در شهریور ۱۴۰۵ چقدر بوده است؟"
-        in context
-    )
+    assert current_message in context
 
     print()
     print("test_context_with_rag: PASSED")
