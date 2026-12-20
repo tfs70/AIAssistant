@@ -6,6 +6,9 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 import pytest
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from data_contracts.errors import RepositoryConflictError, RepositoryNotFoundError
 from data_contracts.models import AccessContext, IdempotencyRecord, IdempotencyStatus
