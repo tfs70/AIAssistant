@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import pytest
 
-from data_contracts.errors import RepositoryConflictError
+from data_contracts.errors import RepositoryConflictError, RepositoryNotFoundError
 from data_contracts.models import AccessContext, IdempotencyRecord, IdempotencyStatus
 from storage.sql_server.connection import create_sql_server_pool
 from storage.sql_server.idempotency_ledger_repository import (
@@ -62,7 +62,7 @@ async def _run_live_ledger_checks():
             first.conversation_id, first.message_id, access
         ) == completed
 
-        with pytest.raises(Exception):
+        with pytest.raises(RepositoryNotFoundError):
             await repository.mark_completed(
                 first.conversation_id, first.message_id, other_access
             )
@@ -72,7 +72,7 @@ async def _run_live_ledger_checks():
             repository.reserve(concurrent, access),
             return_exceptions=True,
         )
-        assert outcomes == [concurrent, concurrent] or outcomes == [concurrent, concurrent]
+        assert outcomes == [concurrent, concurrent]
 
         conflicting = make_record(
             str(uuid4()), concurrent.idempotency_key, "sha256:different"
