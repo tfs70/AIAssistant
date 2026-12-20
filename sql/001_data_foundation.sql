@@ -106,3 +106,34 @@ BEGIN
         ON dbo.Approvals (TaskId, PlanHash);
 END;
 GO
+
+IF OBJECT_ID(N'dbo.IdempotencyLedger', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.IdempotencyLedger
+    (
+        CompanyId nvarchar(128) NOT NULL,
+        UserId nvarchar(128) NOT NULL,
+        ConversationId nvarchar(36) NOT NULL,
+        MessageId nvarchar(36) NOT NULL,
+        IdempotencyKey nvarchar(256) NOT NULL,
+        PayloadHash nvarchar(128) NOT NULL,
+        Status nvarchar(16) NOT NULL,
+        CreatedAt datetime2(7) NOT NULL,
+        UpdatedAt datetime2(7) NOT NULL,
+        CONSTRAINT CK_IdempotencyLedger_Status CHECK
+            (Status IN (N'pending', N'completed'))
+    );
+
+    CREATE UNIQUE INDEX UX_IdempotencyLedger_Message
+        ON dbo.IdempotencyLedger
+            (CompanyId, UserId, ConversationId, MessageId);
+
+    CREATE UNIQUE INDEX UX_IdempotencyLedger_Key
+        ON dbo.IdempotencyLedger
+            (CompanyId, UserId, ConversationId, IdempotencyKey);
+
+    CREATE INDEX IX_IdempotencyLedger_Owner_Status
+        ON dbo.IdempotencyLedger
+            (CompanyId, UserId, Status, UpdatedAt);
+END;
+GO
