@@ -26,6 +26,7 @@ class FakeElasticsearchClient:
 
 
 def test_composition_root_builds_repositories_over_shared_resources(monkeypatch):
+    monkeypatch.setattr(composition_root, "load_dotenv", lambda: None)
     pool = FakePool()
     client = FakeElasticsearchClient()
     monkeypatch.setenv("PERSIS_AI_SQLSERVER_DSN", "test-dsn")
@@ -57,6 +58,7 @@ def test_composition_root_builds_repositories_over_shared_resources(monkeypatch)
 
 
 def test_composition_root_closes_sql_pool_if_elasticsearch_creation_fails(monkeypatch):
+    monkeypatch.setattr(composition_root, "load_dotenv", lambda: None)
     pool = FakePool()
     monkeypatch.setenv("PERSIS_AI_SQLSERVER_DSN", "test-dsn")
     monkeypatch.setenv("PERSIS_AI_ELASTICSEARCH_URL", "http://localhost:9200")
@@ -75,6 +77,7 @@ def test_composition_root_closes_sql_pool_if_elasticsearch_creation_fails(monkey
 
 
 def test_composition_root_requires_both_storage_settings(monkeypatch):
+    monkeypatch.setattr(composition_root, "load_dotenv", lambda: None)
     monkeypatch.delenv("PERSIS_AI_SQLSERVER_DSN", raising=False)
     monkeypatch.delenv("PERSIS_AI_ELASTICSEARCH_URL", raising=False)
 
