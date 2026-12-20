@@ -87,6 +87,26 @@ class ApprovalDecision(str, Enum):
     REJECT = "reject"
 
 
+class IdempotencyStatus(str, Enum):
+    PENDING = "pending"
+    COMPLETED = "completed"
+
+
+@dataclass(frozen=True)
+class IdempotencyRecord:
+    """Metadata reservation for one immutable message append request."""
+
+    company_id: str
+    user_id: str
+    conversation_id: str
+    message_id: str
+    idempotency_key: str
+    payload_hash: str
+    status: IdempotencyStatus
+    created_at: datetime
+    updated_at: datetime
+
+
 @dataclass(frozen=True)
 class ClarificationResolution:
     values: Mapping[str, Any]
