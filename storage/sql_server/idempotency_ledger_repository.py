@@ -71,6 +71,7 @@ class SqlServerIdempotencyLedgerRepository(
         validate_owner(record, access_context)
         self._validate_reservation(record)
 
+        unique_error = None
         try:
             row = await self._execute_fetchone(
                 """
@@ -98,6 +99,7 @@ class SqlServerIdempotencyLedgerRepository(
         except Exception as exc:
             if not is_unique_violation(exc):
                 raise
+            unique_error = exc
 
         existing = await self._fetchone(
             """
@@ -120,7 +122,7 @@ class SqlServerIdempotencyLedgerRepository(
             ),
         )
         if row is None:
-            raise RepositoryConflictError("Idempotency key or message ID already exists.") from exc
+            raise RepositoryConflictError("Idempotency key or message ID already exists.") from unique_error
 
         existing_record = self._record_from_row(row)
         if (
@@ -131,7 +133,7 @@ class SqlServerIdempotencyLedgerRepository(
         ):
             raise RepositoryConflictError(
                 "Idempotency key or message ID was reused with different request data."
-            ) from exc
+            ) from unique_error
         return existing_record
 
     async def mark_completed(
