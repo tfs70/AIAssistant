@@ -85,8 +85,9 @@ class IdempotencyLedgerRepository(Protocol):
     async def reserve(
         self, record: IdempotencyRecord, access_context: AccessContext
     ) -> IdempotencyRecord:
-        """Atomically reserve or return an identical reservation.
+        """Atomically create a PENDING reservation or return an identical one.
 
+        New reservations must have non-empty identifiers/hash and PENDING status.
         Uniqueness is enforced for both (owner, conversation, message_id) and
         (owner, conversation, idempotency_key). A mismatch raises conflict.
         """
