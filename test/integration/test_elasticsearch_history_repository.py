@@ -52,7 +52,7 @@ async def _run_live_history_checks():
         url=TEST_ELASTICSEARCH_URL,
         username=TEST_ELASTICSEARCH_USERNAME,
         password=TEST_ELASTICSEARCH_PASSWORD,
-        verify_certs=True,
+        verify_certs=False,
         use_environment=False,
     )
     suffix = uuid.uuid4().hex
