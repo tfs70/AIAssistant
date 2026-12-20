@@ -23,6 +23,7 @@
 ## وضعیت جاری
 
 - **SQL Server State Foundation:** چهار Repository و Integration Test واقعی SQL Server با موفقیت اجرا شده‌اند.
+- **Composition Root:** ساخت Pool/Client و Repositoryهای مشترک در یک نقطه متمرکز شده و چرخه عمر بستن منابع مدیریت می‌شود؛ اتصال آن به lifespan میزبان API در زمان پیاده‌سازی API انجام می‌شود.
 - **Elasticsearch Conversation History:** Adapter اولیه، mappingهای مستقل Conversation/Message و تست واحد/Integration opt-in اضافه شده‌اند؛ تست واقعی Elasticsearch هنوز باید در محیط توسعه اجرا شود. تضمین اتمیک تعارض یک `message_id` با دو Idempotency Key متفاوت در رقابت هم‌زمان هنوز نیازمند تصمیم درباره ledger تراکنشی است.
 - **Elasticsearch User Memory:** مرحله بعد پس از تثبیت History.
 - **Company Knowledge/RAG:** Stage مستقل بعدی؛ Index و Lifecycle آن با History و Memory مشترک نخواهد بود.
@@ -31,9 +32,37 @@
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\\.venv\\Scripts\\Activate.ps1
 python -m pip install -r requirements.txt
 ```
+
+فایل نمونه را کپی کن و تنظیمات محیط توسعه را در فایل محلی `.env` قرار بده:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+متغیرهای Runtime برنامه با متغیرهای مخصوص تست جدا هستند:
+
+- `PERSIS_AI_SQLSERVER_DSN`
+- `PERSIS_AI_ELASTICSEARCH_URL`
+- `PERSIS_AI_ELASTICSEARCH_USERNAME` و `PERSIS_AI_ELASTICSEARCH_PASSWORD` یا API Key
+- `PERSIS_AI_ELASTICSEARCH_VERIFY_CERTS`
+
+برای ساخت منابع مشترک در کد برنامه:
+
+```python
+from application import create_application_resources
+
+resources = await create_application_resources()
+try:
+    # Pass resources/repositories to application services.
+    ...
+finally:
+    await resources.close()
+```
+
+در میزبان ASGI، همین ساخت و بستن منابع باید به startup/shutdown lifespan متصل شود. هر Repository در یک Process از همان Pool/Client مشترک استفاده می‌کند؛ Repositoryها نباید خودشان Connection Pool یا Elasticsearch Client بسازند. ساخت خودکار Indexها یا اجرای DDL در Composition Root انجام نمی‌شود؛ Migration و Index provisioning باید مرحله استقرار مستقل باقی بماند.
 
 ## تست‌ها
 
@@ -46,35 +75,17 @@ python -m pytest -q
 تست زنده SQL Server فقط با دیتابیس تست اختصاصی:
 
 ```powershell
-$env:PERSIS_AI_SQLSERVER_DSN = "<ODBC connection string for a dedicated test database>"
-python -m pytest -q test/integration/test_sql_server_data_foundation.py
+python -m pytest -q test/integration/test_sql_server_idempotency_ledger.py
 ```
 
 تست زنده Elasticsearch فقط با Indexهای موقت، Cluster توسعه و حساب اختصاصی تست:
 
-ابتدا فایل نمونه را کپی کن و مقادیر حساب تستی را در فایل محلی `.env` قرار بده:
-
 ```powershell
-Copy-Item .env.example .env
-```
-
-متغیرهای لازم در `.env`:
-
-```dotenv
-PERSIS_AI_ELASTICSEARCH_TEST_URL=https://elk.persisdp.com:9200
-PERSIS_AI_ELASTICSEARCH_TEST_USERNAME=persis-app
-PERSIS_AI_ELASTICSEARCH_TEST_PASSWORD=your-local-secret
-```
-
-سپس:
-
-```powershell
-python -m pip install -r requirements.txt
 python -m pytest -q test/integration/test_elasticsearch_history_repository.py
 ```
 
-این تست فقط از متغیرهای `PERSIS_AI_ELASTICSEARCH_TEST_*` استفاده می‌کند و به تنظیمات عمومی Elasticsearch برنامه fallback نمی‌کند. اگر URL تنظیم نشده باشد تست skip می‌شود؛ اگر URL وجود داشته باشد اما نام کاربری یا رمز عبور تنظیم نشده باشد، تست با خطای روشن متوقف می‌شود. اعتبارسنجی TLS برای اتصال HTTPS تست همیشه فعال است.
+تست Elasticsearch فقط از متغیرهای `PERSIS_AI_ELASTICSEARCH_TEST_*` استفاده می‌کند و به تنظیمات عمومی Elasticsearch برنامه fallback نمی‌کند. اگر URL تنظیم نشده باشد تست skip می‌شود؛ اگر URL وجود داشته باشد اما نام کاربری یا رمز عبور تنظیم نشده باشد، تست با خطای روشن متوقف می‌شود. اعتبارسنجی TLS برای اتصال HTTPS تست همیشه فعال است.
 
-**تنظیم سمت Elasticsearch:** از حساب موجود `persis-app` برای تست استفاده کن. این حساب باید اجازه ساخت، خواندن، نوشتن و حذف Indexها را فقط برای الگوی `persis-ai-test-*` داشته باشد؛ تست نباید روی Indexهای عملیاتی اجرا شود. اگر این سطح دسترسی برای حساب فعلی تعریف نشده، باید مجوز محدود همین الگو به آن اضافه شود. تست برای هر اجرا نام Index تصادفی می‌سازد و پس از اجرا آن‌ها را حذف می‌کند.
+**تنظیم سمت Elasticsearch:** حساب تست باید اجازه ساخت، خواندن، نوشتن و حذف Indexها را فقط برای الگوی `persis-ai-test-*` داشته باشد؛ تست نباید روی Indexهای عملیاتی اجرا شود. تست برای هر اجرا نام Index تصادفی می‌سازد و پس از اجرا آن‌ها را حذف می‌کند.
 
 **هشدار:** تست‌های Integration را به دیتابیس یا Cluster عملیاتی وصل نکن. فایل `.env` محلی است و نباید Commit شود؛ فقط `.env.example` بدون Secret در Git قرار می‌گیرد.
