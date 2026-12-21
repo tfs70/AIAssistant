@@ -72,6 +72,7 @@ def test_mem0_memory_isolation_between_users() -> None:
             USER_A,
             FACT_A,
             key="identity_test",
+            infer=False,
         )
         print(
             f"[4] USER_A add result: {result_a!r}",
@@ -83,6 +84,7 @@ def test_mem0_memory_isolation_between_users() -> None:
             USER_B,
             FACT_B,
             key="identity_test",
+            infer=False,
         )
         print(
             f"[6] USER_B add result: {result_b!r}",
