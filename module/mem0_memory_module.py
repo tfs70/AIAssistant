@@ -99,6 +99,7 @@ def add_memory(
     text: str,
     *,
     key: str | None = None,
+    infer: bool = True,
 ) -> dict[str, Any]:
     """Add a memory for a specific user."""
     _validate_user_id(user_id)
@@ -132,6 +133,7 @@ def add_memory(
         text.strip(),
         user_id=user_id,
         metadata=metadata,
+        infer=infer,
     )
 
     print(
