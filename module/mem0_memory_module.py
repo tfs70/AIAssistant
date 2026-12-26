@@ -86,7 +86,19 @@ def _new_memory() -> Any:
         exist_ok=True,
     )
 
-    return Memory.from_config(build_mem0_config())
+    memory = Memory.from_config(build_mem0_config())
+
+    # Qwen 3.5 can spend the entire output budget in its thinking channel
+    # when Mem0 requests JSON. Mem0's Ollama adapter reads message.content,
+    # so disable thinking for its structured memory-extraction requests.
+    original_chat = memory.llm.client.chat
+
+    def chat_without_thinking(*args: Any, **kwargs: Any) -> Any:
+        kwargs.setdefault("think", False)
+        return original_chat(*args, **kwargs)
+
+    memory.llm.client.chat = chat_without_thinking
+    return memory
 
 
 def _validate_user_id(user_id: str) -> None:
