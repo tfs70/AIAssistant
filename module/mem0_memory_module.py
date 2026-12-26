@@ -61,6 +61,15 @@ def build_mem0_config() -> dict[str, Any]:
                 "ollama_base_url": OLLAMA_BASE_URL,
             },
         },
+        "custom_instructions": (
+            "Extract memories in the same language and writing system "
+            "(script) as the source messages. Do not translate or transliterate "
+            "facts or names into another language or script. Preserve personal "
+            "names, proper nouns, and alphanumeric identifiers exactly as "
+            "written in the source. For mixed-language messages, preserve each "
+            "term in its original language and script. This requirement is "
+            "mandatory."
+        ),
         "history_db_path": str(
             PROJECT_ROOT / "data" / "mem0_history.db"
         ),
