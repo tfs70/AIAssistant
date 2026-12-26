@@ -61,19 +61,40 @@ def build_mem0_config() -> dict[str, Any]:
                 "ollama_base_url": OLLAMA_BASE_URL,
             },
         },
-        "custom_instructions": (
-            "Extract memories in the same language and writing system "
-            "(script) as the source messages. Do not translate or transliterate "
-            "facts or names into another language or script. Preserve personal "
-            "names, proper nouns, and alphanumeric identifiers exactly as "
-            "written in the source. For mixed-language messages, preserve each "
-            "term in its original language and script. This requirement is "
-            "mandatory."
-        ),
         "history_db_path": str(
             PROJECT_ROOT / "data" / "mem0_history.db"
         ),
     }
+
+
+def _enable_input_language_extraction() -> None:
+    """Enable Mem0's built-in input-language prompt option."""
+    import mem0.memory.main as mem0_main
+
+    original_builder = mem0_main.generate_additive_extraction_prompt
+
+    if getattr(
+        original_builder,
+        "_persis_input_language_enabled",
+        False,
+    ):
+        return
+
+    def generate_prompt_with_input_language(
+        *args: Any,
+        **kwargs: Any,
+    ) -> str:
+        kwargs["use_input_language"] = True
+        return original_builder(*args, **kwargs)
+
+    setattr(
+        generate_prompt_with_input_language,
+        "_persis_input_language_enabled",
+        True,
+    )
+    mem0_main.generate_additive_extraction_prompt = (
+        generate_prompt_with_input_language
+    )
 
 
 def _new_memory() -> Any:
@@ -85,6 +106,8 @@ def _new_memory() -> Any:
             "Mem0 dependencies are missing. "
             "Install the project's reviewed Mem0 requirements."
         ) from exc
+
+    _enable_input_language_extraction()
 
     MEM0_CHROMA_PATH.mkdir(
         parents=True,
