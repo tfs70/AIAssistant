@@ -343,19 +343,24 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 
 **ورودی**
 - MemoryRetrievalQuery: RequestContext، متن/موضوع مرتبط و محدودیت تعداد.
-- MemoryCandidateBatch: پیام‌های منبع مجاز، source_message_ids و سیاست استخراج/ذخیره.
+- MemoryCandidateBatch: شناسه Conversation و پیام‌های منبع مجاز، source_message_ids و سیاست استخراج/ذخیره.
+- MemoryDeletionCommand: مالک معتبر، memory_id یا normalized_key و دلیل/درخواست حذف.
 
 **خروجی**
 - MemoryRecord[] برای Context یا MemoryWriteDecision شامل create/update/supersede/reject و دلیل.
+- MemoryExtractionJob با شناسه‌های منبع و وضعیت قابل Retry/لغو؛ بدون کپی غیرضروری متن History در صف.
 - هر MemoryRecord دارای provenance، confidence، validity، sensitivity و status است.
 
 **مسئولیت**
-- بازیابی حافظه فقط برای User/Company معتبر.
-- استخراج Factهای پایدار با آستانه اطمینان و سیاست حساسیت؛ جلوگیری از تکرار و مدیریت supersede/delete.
-- History را منبع شواهد می‌داند، نه خود Memory.
+- بازیابی حافظه فقط برای User/Company معتبر و در Scope مجاز.
+- استخراج غیرهم‌زمان Factهای پایدار با آستانه اطمینان و سیاست حساسیت؛ جلوگیری از تکرار و مدیریت supersede/delete.
+- استفاده از History به‌عنوان منبع شواهد، نه خود Memory.
+- در زمان نوشتن Fact، فعال بودن Conversation منبع را بررسی می‌کند تا Job دیررس نتواند پس از حذف گفتگو Memory جدید ایجاد کند.
+- حذف Conversation را از حذف User Memory مستقل تفکیک می‌کند؛ حذف گفتگو Factهای مستقلی را که قبلاً ثبت شده‌اند پاک نمی‌کند.
+- امکان حذف یا اصلاح مستقل Factهای پایدار را فراهم می‌کند.
 
 **ممنوع**
-- ذخیره خودکار تمام پیام‌ها، تبدیل حدس به Fact، انتقال Memory بین کاربران یا ذخیره داده حساس بدون مجوز.
+- ذخیره خودکار تمام پیام‌ها، تبدیل حدس به Fact، انتقال Memory بین کاربران یا شرکت‌های غیرمجاز، ذخیره داده حساس بدون مجوز، و استخراج Memory جدید از Conversation حذف‌شده.
 
 ### 4.14 Clarification Manager
 
@@ -533,7 +538,7 @@ Stack Trace، connection string، token، اطلاعات محرمانه یا پ�
 - سقف عددی اندازه Context و تعداد Actionهای Plan؛ در Evaluation/Benchmark تعیین شود.
 - آیا پاسخ API در MVP کاملاً synchronous است یا برای برخی Taskها polling/status endpoint نیاز است.
 - سطح دقیق عملیات Approval و Permission بر اساس فهرست Toolهای واقعی و Risk assessment تعیین شود.
-- Retention و سیاست حذف داده‌ها در طراحی Data Foundation تکمیل شود.
+- Retention عددی و پاک‌سازی خودکار همچنان باز است؛ حذف درخواستی Conversation و حذف مستقل Factهای User Memory باید طبق چرخه عمر Data Foundation اجرا شوند.
 
 
 ---
