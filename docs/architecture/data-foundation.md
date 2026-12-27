@@ -116,17 +116,19 @@ Conversation نماینده یک رشته گفتگوی پایدار میان ی�
 
 ## 6. User Memory Contract
 
-Memory یک Fact یا Preference پایدار و قابل بازیابی درباره User است؛ History منبع شواهد است، اما خود History به‌معنی Memory نیست.
+User Memory مجموعه‌ای از Factها و Preferenceهای پایدار درباره یک فرد است که مستقل از Conversation History نگهداری می‌شود و در گفتگوهای مختلف همان فرد قابل استفاده است. History منبع شواهد و زمینه مکالمه است؛ خود History به‌معنی Memory نیست.
 
 | فیلد | نوع | الزامی | توضیح |
 |---|---|---:|---|
 | memory_id | UUID | بله | شناسه رکورد |
-| company_id | string | بله | مرز سازمانی |
-| user_id | string | بله | مالک حافظه |
-| memory_type | enum | بله | preference / profile / workflow_context / other |
-| fact | string | بله | متن Fact مستقل و کوتاه |
-| normalized_key | string | بله | کلید معنایی برای جلوگیری از رکورد تکراری |
-| source_message_ids | UUID[] | بله | پیام‌های منشأ در History |
+| company_id | string | بله | مرز سازمانی و مالکیت Factهای وابسته به شرکت |
+| user_id | string | بله | مالک حافظه؛ بازیابی فقط برای همین فرد |
+| memory_type | enum | بله | profile / preference / goal / workflow_context / recurring_pattern / other |
+| fact | string | بله | Fact مستقل، کوتاه و قابل فهم |
+| normalized_key | string | بله | کلید معنایی برای جلوگیری از رکورد تکراری و مدیریت تغییر |
+| source_conversation_id | UUID | بله | شناسه گفتگویی که Fact از آن استخراج شده؛ صرفاً provenance |
+| source_message_ids | UUID[] | بله | پیام‌های منشأ؛ صرفاً شناسه‌های provenance و نه محتوای پیام |
+| source_type | enum | بله | explicit / inferred / user_confirmed / imported |
 | confidence | number 0..1 | بله | اطمینان استخراج |
 | status | enum | بله | active / superseded / deleted |
 | sensitivity | enum | بله | normal / restricted |
@@ -137,12 +139,19 @@ Memory یک Fact یا Preference پایدار و قابل بازیابی درب�
 | schema_version | string | بله | نسخه قرارداد |
 
 قواعد:
-- Memory به User و Company مشخص تعلق دارد؛ Memory یک User هرگز برای User دیگر قابل بازیابی نیست.
-- Memory در Index مستقل از Conversation History ذخیره می‌شود.
-- هر Fact باید provenance داشته باشد؛ یعنی به پیام یا منبعی که از آن استخراج شده ارجاع دهد.
-- تغییر یک Fact، رکورد قبلی را بی‌ردپا بازنویسی نمی‌کند؛ رکورد قبلی superseded یا versioned می‌شود.
-- حذف Memory باید وضعیت حذف را اعمال کند و از Retrieval بعدی جلوگیری کند؛ حذف/نگهداری شواهد منبع طبق سیاست Retention جداگانه است.
-- Memory نباید حدس مدل را به‌عنوان واقعیت قطعی ثبت کند. confidence پایین یا Fact مبهم باید برای ذخیره‌سازی رد یا نیازمند تأیید باشد.
+- Memory به یک User تعلق دارد و در گفتگوهای مختلف همان User قابل استفاده است؛ هرگز برای User دیگر قابل بازیابی نیست.
+- Memory در Index و Repository مستقل از Conversation History ذخیره می‌شود.
+- Factهای شخصی عمومی و Factهای وابسته به یک شرکت باید در Scope مناسب ذخیره شوند؛ Fact وابسته به شرکت نباید به Context شرکت دیگر نشت کند.
+- هر Fact باید provenance داشته باشد؛ شناسه منبع برای ردیابی منشأ نگهداری می‌شود، اما محتوای History داخل Memory کپی نمی‌شود.
+- Fact Extractor به‌صورت غیرهم‌زمان و از طریق کار پس‌زمینه اجرا می‌شود؛ استخراج نباید مسیر پاسخ‌دهی عادی را بی‌دلیل مسدود کند.
+- فقط Factهای پایدار، مفید و با اطمینان کافی ثبت می‌شوند؛ پیام روزمره، موضوع موقت یا سؤال منفرد به‌طور خودکار Memory نیست.
+- تکرار سؤال به‌تنهایی اثبات علاقه یا ترجیح نیست؛ تشخیص الگو باید آستانه اطمینان و در صورت نیاز تأیید User داشته باشد.
+- Fact مبهم، متناقض یا کم‌اطمینان رد می‌شود یا برای تأیید ارائه می‌شود؛ حدس مدل نباید به‌عنوان واقعیت قطعی ذخیره شود.
+- برای هر normalized_key فقط یک Fact فعال معتبر وجود دارد؛ تغییر Fact با ثبت نسخه/وضعیت superseded انجام می‌شود و تاریخچه تغییرات بی‌ردپا بازنویسی نمی‌شود.
+- حذف یک Conversation، Memoryهای مستقلی را که پیش‌تر استخراج و ثبت شده‌اند حذف نمی‌کند؛ در نتیجه Factهای پایدار در گفتگوهای بعدی باقی می‌مانند.
+- اگر Conversation پیش از تکمیل کار استخراج حذف شود، Job استخراج باید لغو یا پیش از نوشتن دوباره وضعیت Conversation را بررسی و از ایجاد Memory جدید جلوگیری کند.
+- حذف یک Fact از طریق Memory Manager انجام می‌شود و باید آن را فوراً از Retrievalهای بعدی خارج کند.
+- حذف Conversation باید محتوای همان Conversation و داده‌های وابسته به آن مانند Messageها و Summaryهای مختص همان گفتگو را حذف کند؛ این عملیات نباید User Memory مستقل را حذف کند.
 - داده حساس بدون سیاست و مجوز صریح نباید به Memory تبدیل شود.
 
 ## 7. Conversation State Contract
@@ -255,6 +264,9 @@ Task State در SQL Server نگهداری می‌شود. برای بازیابی
 - [ ] متن کامل Message فقط در Elasticsearch نگهداری شود.
 - [ ] History، Memory و Knowledge از نظر قرارداد و Index مستقل باشند.
 - [ ] Memory دارای provenance، confidence، validity و lifecycle باشد.
+- [ ] Factهای پایدار به‌صورت غیرهم‌زمان استخراج و بین گفتگوهای همان User قابل استفاده باشند.
+- [ ] حذف Conversation، History آن را حذف کند اما Factهای مستقل و ثبت‌شده User Memory را حفظ کند.
+- [ ] Job استخراج در صورت حذف Conversation پیش از ثبت Fact، از ایجاد Memory جدید جلوگیری کند.
 - [ ] SQL State دارای version و کنترل هم‌زمانی باشد.
 - [ ] ارتباط شناسه‌ها بین SQL و Elasticsearch بدون تبدیل حفظ شود.
 - [ ] Retry ثبت پیام idempotent باشد.
