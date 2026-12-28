@@ -443,7 +443,7 @@ Roadmap زیر نسخه پیشنهادی اصلاح‌شده است. ترتیب 
 | Metricهای MVP | فهرست شاخص‌ها، فرمول، واحد، مالک و اولویت | PO + DW |
 | Dimensionها و Drill-down | ابعاد مجاز و روابط معتبر | PO + DW |
 | Data freshness | SLA تازگی و نحوه اعلام آن | DW |
-| Authorization mapping | انتقال هویت، نقش و Scope به سرویس تحلیلی | ERP + DW + CTO |
+| Authorization mapping | قرارداد توکن و انتقال Principal/Scope؛ نگاشت مجوزهای پرسیس/Neo4j به کنترل‌های AI و سرویس DW | ERP/Identity + DW + CTO |
 | Result schema | نوع داده، واحد، Pagination، Null و خطا | DW + DEV |
 | Query limits | سقف ردیف، Timeout، Rate Limit و هزینه | CTO + DW |
 | Hosting/HA | ظرفیت، سخت‌افزار، Backup و بازیابی On-Prem | CTO + DEV + زیرساخت |
