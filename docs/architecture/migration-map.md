@@ -1,7 +1,7 @@
 # نقشه مهاجرت از کد فعلی
 
-نسخه: 0.2.0  
-وضعیت: نقشه مهاجرت هم‌تراز با Roadmap مصوب
+نسخه: 0.3.0  
+وضعیت: هم‌راستا با Roadmap بازنگری‌شده؛ تأیید رسمی Stage 0 و ذی‌نفعان باقی است
 
 ## 1. قواعد مهاجرت
 
@@ -49,14 +49,15 @@
 6. در بررسی قبلی، مقدار پیش‌فرض شبیه JWT در سورس `mcp_module.py` و `mcp_client.py` مشاهده شد. اگر Credential واقعی یا هنوز معتبر است باید خارج از کد مدیریت و در صورت لزوم باطل شود؛ این سند هیچ مقدار محرمانه‌ای را بازنشر نمی‌کند. فعال‌سازی Auth در این فاز انجام نمی‌شود.
 7. قراردادهای فعلی MCP برای همه ابزارها output schema مشخصی ارائه نمی‌کردند؛ Adapter داخلی باید خروجی را نرمال‌سازی و اعتبارسنجی کند.
 
-## 4. ترتیب مهاجرت مطابق Roadmap مصوب
+## 4. ترتیب مهاجرت مطابق Roadmap بازنگری‌شده
 
 نقشه فایل‌های بخش 2 مقصد تدریجی را نشان می‌دهد؛ ترتیب اجرای کار باید از Roadmap نه‌مرحله‌ای پروژه پیروی کند. گام‌های قدیمی A تا G نباید به‌عنوان ترتیب مستقل یا جایگزین Roadmap تلقی شوند.
 
 ### Stage 0 — Requirements & Architecture
 - نهایی‌سازی قراردادهای بین‌ماژولی، Data Foundation و جریان‌ها.
 - ثبت مالکیت داده، مرزهای امنیتی و تصمیم‌های زیرساختی.
-- بدون تغییر کد اجرایی در این مرحله.
+- Stage 0 مرحله تثبیت نیازمندی‌ها، مرزها و قراردادهاست؛ توسعه‌های موجود باید با تصمیم‌های ثبت‌شده تطبیق داده شوند.
+- شروع یا وجود کار اجرایی در Stageهای دیگر به معنی بسته‌شدن Stage 0 یا تأیید خودکار تصمیم‌های باز نیست.
 
 ### Stage 1 — Dataset & Evaluation
 - حفظ Dataset و Baseline نسخه‌بندی‌شده.
@@ -78,12 +79,13 @@
 ### Stage 4 — Tool Registry & Execution Layer
 - Provider-neutral ToolDefinition و Registry.
 - ERP MCP Adapter، Plan Validator/Policy و Execution Coordinator.
+- Analytics Provider Adapter سمت AI با قرارداد مستقل از پروتکل DW.
 - تست جلوگیری از اجرای Tool خارج از Plan معتبر.
 
-### Stage 5 — Agent Orchestrator
-- اتصال Scope Guard، Context Builder، Router و Planner به قراردادهای پایدار.
-- Clarification، Approval و Multi-step execution.
-- ترکیب نتایج ERP و RAG و تست جریان‌های چندنوبتی.
+### Stage 5 — Semantic Engine & Analytics
+- ایجاد Metric/Dimension Registry، اصطلاحات کسب‌وکار، قواعد، تقویم و واحدها.
+- Semantic Validation و تولید Analytics Query Plan مستقل از SQL و Provider.
+- اتصال End-to-End به Analytics Provider و ارزیابی صحت نتایج با سناریوهای مرجع مورد توافق Product/DW.
 
 ### Stage 6 — Orchestration & Workflow Completion
 - اتصال Scope Guard، Context Builder، Router و Planner به مسیرهای ERP، RAG، History/Memory و Analytics.
@@ -143,7 +145,7 @@
 
 ## 7. اصلاح Roadmap و ترتیب مهاجرت (جایگزین ترتیب مرحله‌ای قدیمی)
 
-این بخش بر جدول‌ها و ترتیب‌های قبلی مهاجرت اولویت دارد. Roadmap مرجع در [Revised Architecture & Scope](./revised-architecture-and-scope.md) نگهداری می‌شود.
+این بخش بر جدول‌ها و ترتیب‌های قبلی مهاجرت اولویت دارد. Roadmap بازنگری‌شده مرجع در [Revised Architecture & Scope](./revised-architecture-and-scope.md) نگهداری می‌شود.
 
 | Stage | عنوان | خروجی/وابستگی |
 |---|---|---|
