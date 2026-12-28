@@ -17,7 +17,7 @@
 5. مدل‌های داخلی LLM، ERP، MCP، Elasticsearch و SQL Server نباید از مرز Adapter عبور کنند؛ داده‌ها به قراردادهای داخلی نرمال‌شده تبدیل می‌شوند.
 6. خطاها با Error Contract مشترک منتقل می‌شوند؛ Exception، Stack Trace و پیام خام Provider به مصرف‌کننده نشت نمی‌کند.
 7. همه درخواست‌ها و نتایج بین‌ماژولی باید correlation_id داشته باشند. عملیات قابل Retry باید idempotency_key یا شناسه پایدار معادل داشته باشند.
-8. company_id و user_id فقط از RequestContext.access_context معتبر می‌آیند؛ Permission و ACL باید از Policy/Authorization Provider سمت سرور تأمین شوند. مدل و UI حق ساختن یا تغییر هیچ‌یک را ندارند.
+8. company_id و user_id فقط از RequestContext.access_context ساخته‌شده پس از اعتبارسنجی توکن معتبر کاربر می‌آیند؛ Permission و ACL از Authorization Provider متصل به سیستم دسترسی پرسیس (Neo4j) تأمین می‌شوند. مدل و UI حق ساختن یا تغییر هویت و مجوز را ندارند.
 9. هیچ ماژولی مجاز نیست خودش را با جزئیات پیاده‌سازی ماژول دیگری شرطی کند؛ برای مثال Orchestrator نباید بداند Repository از Elasticsearch استفاده می‌کند.
 10. هر قرارداد عمومی دارای schema_version است. تغییر ناسازگار فقط با نسخه جدید و برنامه مهاجرت مصرف‌کنندگان مجاز است.
 
@@ -43,7 +43,10 @@
 | user_id | string | کاربر معتبر و مالک داده |
 
 قواعد:
-- RequestContext توسط Application از هویت/عضویت معتبر سمت سرور و تنظیمات Domain ساخته می‌شود.
+- RequestContext توسط Application و پس از اعتبارسنجی توکن معتبر کاربر و استخراج هویت/عضویت قابل اتکا ساخته می‌شود؛ قالب توکن و Claimهای دقیق تابع قرارداد ERP/Identity است.
+- Authentication و Authorization دو مسئولیت جدا هستند: توکن معتبر هویت Principal را مشخص می‌کند؛ مجوزهای سازمانی از طریق Authorization Provider به سیستم دسترسی پرسیس مبتنی بر Neo4j ارجاع می‌شوند.
+- Repositoryها و ماژول‌های Core نباید مستقیماً به Neo4j یا ساختار Graph وابسته شوند؛ Adapter مسئول نگاشت قرارداد داخلی Permission Check به منبع پرسیس است.
+- اگر اعتبار توکن یا نتیجه مجوز قابل اثبات نباشد، درخواست نباید با دسترسی حدسی ادامه یابد.
 - هویت آزمایشی فعلی Production-ready نیست؛ company_id و user_id ارسالی مستقیم UI قابل اعتماد نیستند.
 - هر دو Context immutable هستند؛ تغییر شرکت یا کاربر مستلزم احراز هویت/اعتبارسنجی مجدد و ساخت Context جدید است.
 - Repositoryها فقط AccessContext دریافت می‌کنند و به correlation_id یا Domain routing وابسته نیستند.
