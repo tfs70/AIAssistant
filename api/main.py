@@ -1,7 +1,7 @@
 """FastAPI application host for the Persis management assistant."""
 
 from contextlib import asynccontextmanager
-from typing import Any, Awaitable, Callable
+from typing import Awaitable, Callable
 
 from fastapi import FastAPI
 
