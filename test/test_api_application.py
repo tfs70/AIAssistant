@@ -1,5 +1,3 @@
-import asyncio
-
 from fastapi.testclient import TestClient
 
 from api.main import create_app
@@ -13,7 +11,7 @@ class FakeResources:
         self.close_calls += 1
 
 
-def test_health_endpoints_report_application_lifecycle():
+def test_health_endpoints_and_resource_cleanup():
     resources = FakeResources()
 
     async def create_resources():
@@ -29,21 +27,6 @@ def test_health_endpoints_report_application_lifecycle():
         assert live.json() == {"status": "alive"}
         assert ready.status_code == 200
         assert ready.json() == {"status": "ready"}
-
-    assert resources.close_calls == 1
-
-
-def test_readiness_is_unavailable_before_resources_are_initialized():
-    resources = FakeResources()
-
-    async def create_resources():
-        return resources
-
-    app = create_app(resources_factory=create_resources)
-
-    with TestClient(app) as client:
-        # The lifespan initializes resources before serving requests.
-        assert client.get("/health/ready").status_code == 200
 
     assert resources.close_calls == 1
 
