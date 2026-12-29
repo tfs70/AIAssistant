@@ -1,4 +1,4 @@
-"""Management reporting semantic contracts."""
+"""Management reporting semantic and presentation contracts."""
 
 from application.reporting.contracts import (
     FilterClause,
@@ -17,19 +17,37 @@ from application.reporting.registry import (
     SemanticRegistry,
     StaticSemanticRegistry,
 )
+from application.reporting.results import (
+    ChartPoint,
+    ChartResult,
+    ChartSeries,
+    KpiValue,
+    ManagementReportResult,
+    ReportValueKind,
+    TableColumn,
+    TableResult,
+)
 
 __all__ = [
+    "ChartPoint",
+    "ChartResult",
+    "ChartSeries",
     "FilterClause",
     "FilterDefinition",
     "FilterOperator",
     "FilterValueType",
+    "KpiValue",
+    "ManagementReportResult",
     "ReportChartType",
     "ReportDefinition",
     "ReportQueryPlan",
     "ReportQueryPlanValidator",
     "ReportValidationError",
+    "ReportValueKind",
     "SemanticRegistry",
     "SortClause",
     "SortDirection",
     "StaticSemanticRegistry",
+    "TableColumn",
+    "TableResult",
 ]
