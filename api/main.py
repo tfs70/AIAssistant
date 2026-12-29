@@ -10,6 +10,7 @@ from application.composition_root import (
     create_application_resources,
 )
 from api.routes.health import router as health_router
+from api.routes.management import router as management_router
 
 
 ResourcesFactory = Callable[[], Awaitable[ApplicationResources]]
@@ -37,7 +38,10 @@ def create_app(
         lifespan=lifespan,
     )
     app.state.resources = None
+    app.state.identity_provider = None
+    app.state.authorization_provider = None
     app.include_router(health_router)
+    app.include_router(management_router)
     return app
 
 
