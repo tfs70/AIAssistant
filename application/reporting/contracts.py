@@ -6,6 +6,7 @@ carry SQL text, database object names, or caller-controlled company scope.
 
 from dataclasses import dataclass, field
 from enum import Enum
+from types import MappingProxyType
 from typing import Any, Mapping
 
 
@@ -54,6 +55,15 @@ class FilterDefinition:
     required: bool = False
     max_values: int = 100
 
+    def __post_init__(self) -> None:
+        if not self.filter_id.strip() or not self.label.strip():
+            raise ValueError("Filter identifiers and labels are required.")
+        if not self.allowed_operators:
+            raise ValueError("At least one filter operator must be allowed.")
+        if self.max_values < 1:
+            raise ValueError("Filter max_values must be positive.")
+        object.__setattr__(self, "allowed_operators", frozenset(self.allowed_operators))
+
 
 @dataclass(frozen=True)
 class ReportDefinition:
@@ -71,6 +81,25 @@ class ReportDefinition:
     )
     default_limit: int = 100
     max_limit: int = 500
+
+    def __post_init__(self) -> None:
+        if not self.report_id.strip() or not self.label.strip():
+            raise ValueError("Report identifiers and labels are required.")
+        if not self.provider_query_id.strip():
+            raise ValueError("provider_query_id is required.")
+        if not self.metrics:
+            raise ValueError("A report must expose at least one metric.")
+        if self.default_limit < 1 or self.max_limit < self.default_limit:
+            raise ValueError("Report limits are invalid.")
+        if not self.chart_types:
+            raise ValueError("A report must support at least one chart type.")
+        filters = dict(self.filters)
+        if any(key != definition.filter_id for key, definition in filters.items()):
+            raise ValueError("Filter mapping keys must match FilterDefinition.filter_id.")
+        object.__setattr__(self, "metrics", frozenset(self.metrics))
+        object.__setattr__(self, "dimensions", frozenset(self.dimensions))
+        object.__setattr__(self, "filters", MappingProxyType(filters))
+        object.__setattr__(self, "chart_types", frozenset(self.chart_types))
 
 
 @dataclass(frozen=True)
