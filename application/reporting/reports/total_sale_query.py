@@ -195,3 +195,40 @@ def build_total_sale_procedure_parameters(
         parameters["Order"] = order_clause
 
     return parameters
+
+
+def build_total_sale_summary_procedure_parameters(
+    plan: ReportQueryPlan,
+    access_scope: TotalSaleReportAccessScope,
+    language: str = "FA",
+    weight_unit: int = 1,
+) -> Mapping[str, Any]:
+    """Build the allowlisted parameter set for TotalSaleReportSum.
+
+    The shared filters and trusted scope are intentionally produced by the
+    detail-procedure mapper so both procedures always describe the same
+    filtered population. Parameters supported only by the summary procedure
+    receive the legacy ERP defaults until the detail procedure supports them.
+    """
+    if isinstance(weight_unit, bool) or not isinstance(weight_unit, int) or not 0 <= weight_unit <= 255:
+        raise ValueError("Weight unit must be a valid SQL tinyint.")
+
+    parameters = dict(
+        build_total_sale_procedure_parameters(
+            plan=plan,
+            access_scope=access_scope,
+            language=language,
+        )
+    )
+    parameters.update(
+        {
+            "VendorId": 0,
+            "WarehouseIds": None,
+            "ExportTargetTypeIds": None,
+            "InvoiceActionTypeIds": None,
+            "ExportedStatus": 2,
+            "FilerPromissoryNoteSigned": 1,
+            "WeightUnit": weight_unit,
+        }
+    )
+    return parameters
