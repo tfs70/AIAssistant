@@ -125,6 +125,7 @@ class ReportQueryPlan:
     filters: tuple[FilterClause, ...] = ()
     sort: tuple[SortClause, ...] = ()
     limit: int | None = None
+    offset: int = 0
     chart_type: ReportChartType = ReportChartType.TABLE
 
 
