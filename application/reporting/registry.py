@@ -78,6 +78,8 @@ class ReportQueryPlanValidator:
         limit = definition.default_limit if plan.limit is None else plan.limit
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= definition.max_limit:
             self._fail("invalid_limit", "The requested row limit is outside the report's allowed range.", "limit")
+        if isinstance(plan.offset, bool) or not isinstance(plan.offset, int) or not 0 <= plan.offset <= 10_000_000:
+            self._fail("invalid_offset", "The requested row offset is outside the allowed range.", "offset")
 
         seen_filters: set[str] = set()
         for clause in plan.filters:
