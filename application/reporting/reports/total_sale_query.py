@@ -151,9 +151,13 @@ def build_total_sale_procedure_parameters(
     if to_clause is None or to_clause.operator != FilterOperator.LTE:
         raise ValueError("An upper date bound is required.")
 
+    tenant_ids_csv = _integer_csv(access_scope.tenant_ids, "TenantIds")
+    if len(tenant_ids_csv) > 200:
+        raise ValueError("Authorized tenant IDs exceed the stored procedure parameter size.")
+
     parameters: dict[str, Any] = {
         "UserId": access_scope.user_id,
-        "TenantIds": _integer_csv(access_scope.tenant_ids, "TenantIds"),
+        "TenantIds": tenant_ids_csv,
         "SaleEmployeeIds": _integer_csv(access_scope.sale_employee_ids, "SaleEmployeeIds"),
         "Condition": None,
         "ChangeFilterDate": 1,
@@ -185,6 +189,9 @@ def build_total_sale_procedure_parameters(
                 raise ValueError("The requested sort direction is not supported.")
             direction = "ASC" if clause.direction == SortDirection.ASC else "DESC"
             sort_parts.append(f"{column} {direction}")
-        parameters["Order"] = ", ".join(sort_parts)
+        order_clause = ", ".join(sort_parts)
+        if len(order_clause) > 60:
+            raise ValueError("The requested sort expression exceeds the stored procedure limit.")
+        parameters["Order"] = order_clause
 
     return parameters
