@@ -110,6 +110,12 @@ def test_rejects_excessive_limit(validator):
     assert error.value.issue.code == "invalid_limit"
 
 
+def test_rejects_invalid_offset(validator):
+    with pytest.raises(ReportValidationError) as error:
+        validator.validate(valid_plan(offset=-1))
+    assert error.value.issue.code == "invalid_offset"
+
+
 def test_rejects_unsupported_chart_type(validator):
     with pytest.raises(ReportValidationError) as error:
         validator.validate(valid_plan(chart_type=ReportChartType.PIE))
