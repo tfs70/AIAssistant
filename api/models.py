@@ -12,7 +12,7 @@ from application.reporting.contracts import (
 
 
 class StrictRequestModel(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
+    model_config = ConfigDict(extra="forbid")
 
 
 class ReportFilterRequest(StrictRequestModel):
