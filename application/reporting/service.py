@@ -2,13 +2,10 @@
 
 from typing import Protocol
 
-from application.reporting.contracts import (
-    ReportQueryPlan,
-    ReportValidationError,
-)
+from application.reporting.contracts import ReportQueryPlan
+from application.reporting.provider import ReportingProvider
 from application.reporting.registry import ReportQueryPlanValidator
 from application.reporting.results import ManagementReportResult
-from application.reporting.provider import ReportingProvider
 from data_contracts.models import AccessContext
 
 
@@ -38,9 +35,9 @@ class ManagementReportingService:
         access_context: AccessContext,
     ) -> ManagementReportResult:
         validated_plan = self._validator.validate(plan)
-        definition = self._validator._registry.get_report(validated_plan.report_id)
+        definition = self._validator.get_definition(validated_plan.report_id)
         if definition is None:
-            raise ReportValidationError  # Defensive; validator already rejects this.
+            raise RuntimeError("Validated report definition disappeared from registry.")
 
         result = await self._provider.execute(
             definition.provider_query_id,
@@ -60,12 +57,10 @@ class ManagementReportingService:
 
         metric_ids = set(plan.metric_ids)
         field_ids = metric_ids | set(plan.dimension_ids)
-        if set(item.metric_id for item in result.kpis) - metric_ids:
+        if {item.metric_id for item in result.kpis} - metric_ids:
             raise ValueError("Reporting provider returned an unrequested KPI.")
 
-        if result.table and {
-            column.field_id for column in result.table.columns
-        } - field_ids:
+        if result.table and {column.field_id for column in result.table.columns} - field_ids:
             raise ValueError("Reporting provider returned an unrequested table column.")
 
         if result.chart:
