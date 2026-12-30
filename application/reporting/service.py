@@ -1,5 +1,6 @@
 """Application service for validated management report execution."""
 
+from dataclasses import replace
 from typing import Protocol
 
 from application.reporting.contracts import ReportQueryPlan
@@ -38,6 +39,8 @@ class ManagementReportingService:
         definition = self._validator.get_definition(validated_plan.report_id)
         if definition is None:
             raise RuntimeError("Validated report definition disappeared from registry.")
+        if validated_plan.limit is None:
+            validated_plan = replace(validated_plan, limit=definition.default_limit)
 
         result = await self._provider.execute(
             definition.provider_query_id,
