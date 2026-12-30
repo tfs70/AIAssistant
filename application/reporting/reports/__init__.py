@@ -1,0 +1,1 @@
+"""Approved report semantic definitions."""
