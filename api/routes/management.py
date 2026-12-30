@@ -61,7 +61,7 @@ async def query_management_report(
         result = await reporting_service.execute(plan, principal.access_context)
     except ReportValidationError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "code": exc.issue.code,
                 "message": exc.issue.message,
