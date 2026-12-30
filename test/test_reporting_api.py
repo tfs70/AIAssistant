@@ -114,10 +114,13 @@ def test_report_query_fails_closed_without_reporting_service():
 
 def test_report_query_returns_typed_result_and_uses_verified_scope():
     provider = FakeReportingProvider()
+    payload = _payload()
+    payload["limit"] = 25
+    payload["offset"] = 50
     with TestClient(_app(_service(provider))) as client:
         response = client.post(
             "/api/v1/reports/query",
-            json=_payload(),
+            json=payload,
             headers={"Authorization": "Bearer valid-token"},
         )
 
@@ -125,7 +128,22 @@ def test_report_query_returns_typed_result_and_uses_verified_scope():
     assert response.json()["report_id"] == "sales.summary"
     assert response.json()["kpis"][0]["value"] == 125000
     assert provider.calls[0][0] == "sales_summary_v1"
+    assert provider.calls[0][1].limit == 25
+    assert provider.calls[0][1].offset == 50
     assert provider.calls[0][2] == AccessContext("company-1", "manager-1")
+
+
+def test_report_query_rejects_excessive_offset():
+    payload = _payload()
+    payload["offset"] = 10_000_001
+    with TestClient(_app(_service(FakeReportingProvider()))) as client:
+        response = client.post(
+            "/api/v1/reports/query",
+            json=payload,
+            headers={"Authorization": "Bearer valid-token"},
+        )
+
+    assert response.status_code == 422
 
 
 def test_report_query_rejects_unregistered_metric_before_provider_call():
