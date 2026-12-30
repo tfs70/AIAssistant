@@ -32,5 +32,6 @@ class ReportQueryRequest(StrictRequestModel):
     dimension_ids: list[str] = Field(default_factory=list)
     filters: list[ReportFilterRequest] = Field(default_factory=list)
     sort: list[ReportSortRequest] = Field(default_factory=list)
-    limit: int | None = Field(default=None, gt=0)
+    limit: int | None = Field(default=None, gt=0, le=500)
+    offset: int = Field(default=0, ge=0, le=10_000_000)
     chart_type: ReportChartType = ReportChartType.TABLE
