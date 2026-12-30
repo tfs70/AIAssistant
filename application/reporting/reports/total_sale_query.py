@@ -134,6 +134,16 @@ def build_total_sale_procedure_parameters(
             raise ValueError("Duplicate Total Sale filters are not allowed.")
         filters[clause.filter_id] = clause
 
+    allowed_filter_ids = {"from_date", "to_date", *_FILTER_PARAMETER_NAMES}
+    if set(filters) - allowed_filter_ids:
+        raise ValueError("One or more Total Sale filters are not allowed.")
+
+    limit = 50 if plan.limit is None else plan.limit
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
+        raise ValueError("Total Sale page size must be between 1 and 500.")
+    if isinstance(plan.offset, bool) or not isinstance(plan.offset, int) or not 0 <= plan.offset <= 10_000_000:
+        raise ValueError("Total Sale page offset is outside the allowed range.")
+
     from_clause = filters.get("from_date")
     to_clause = filters.get("to_date")
     if from_clause is None or from_clause.operator != FilterOperator.GTE:
@@ -149,7 +159,7 @@ def build_total_sale_procedure_parameters(
         "ChangeFilterDate": 1,
         "FromDate": _iso_date(from_clause.value, "from_date"),
         "ToDate": _iso_date(to_clause.value, "to_date"),
-        "Fetch": plan.limit if plan.limit is not None else 50,
+        "Fetch": limit,
         "Skip": plan.offset,
         "Order": "ProductCode",
         "Lang": language,
@@ -171,6 +181,8 @@ def build_total_sale_procedure_parameters(
             column = _SORT_COLUMN_NAMES.get(clause.field_id)
             if column is None:
                 raise ValueError("The requested sort field is not supported by the stored procedure.")
+            if clause.direction not in {SortDirection.ASC, SortDirection.DESC}:
+                raise ValueError("The requested sort direction is not supported.")
             direction = "ASC" if clause.direction == SortDirection.ASC else "DESC"
             sort_parts.append(f"{column} {direction}")
         parameters["Order"] = ", ".join(sort_parts)
