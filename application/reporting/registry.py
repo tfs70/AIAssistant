@@ -49,8 +49,12 @@ class ReportQueryPlanValidator:
     def __init__(self, registry: SemanticRegistry):
         self._registry = registry
 
+    def get_definition(self, report_id: str) -> ReportDefinition | None:
+        """Return the registered definition for an approved report identifier."""
+        return self._registry.get_report(report_id)
+
     def validate(self, plan: ReportQueryPlan) -> ReportQueryPlan:
-        definition = self._registry.get_report(plan.report_id)
+        definition = self.get_definition(plan.report_id)
         if definition is None:
             self._fail("unknown_report", "The requested report is not registered.", "report_id")
 
