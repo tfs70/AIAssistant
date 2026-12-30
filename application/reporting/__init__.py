@@ -12,6 +12,8 @@ from application.reporting.contracts import (
     SortClause,
     SortDirection,
 )
+from application.reporting.provider import ReportingProvider
+from application.reporting.service import ManagementReportingService, ReportingService
 from application.reporting.registry import (
     ReportQueryPlanValidator,
     SemanticRegistry,
@@ -43,6 +45,9 @@ __all__ = [
     "ReportQueryPlan",
     "ReportQueryPlanValidator",
     "ReportValidationError",
+    "ReportingProvider",
+    "ReportingService",
+    "ManagementReportingService",
     "ReportValueKind",
     "SemanticRegistry",
     "SortClause",
