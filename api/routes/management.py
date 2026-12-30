@@ -54,6 +54,7 @@ async def query_management_report(
             for item in payload.sort
         ),
         limit=payload.limit,
+        offset=payload.offset,
         chart_type=payload.chart_type,
     )
 
