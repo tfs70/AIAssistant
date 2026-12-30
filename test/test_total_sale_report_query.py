@@ -109,3 +109,85 @@ def test_rejects_unsupported_report_and_language():
         build_total_sale_procedure_parameters(_plan(report_id="other"), scope)
     with pytest.raises(ValueError, match="language"):
         build_total_sale_procedure_parameters(_plan(), scope, language="XX")
+
+
+def test_summary_parameters_reuse_the_exact_shared_filters_and_scope():
+    from application.reporting.reports.total_sale_query import (
+        build_total_sale_summary_procedure_parameters,
+    )
+
+    scope = TotalSaleReportAccessScope(
+        user_id=12,
+        tenant_ids=(3, 4),
+        sale_employee_ids=(101, 102),
+    )
+    plan = _plan()
+    detail = build_total_sale_procedure_parameters(plan, scope)
+    summary = build_total_sale_summary_procedure_parameters(plan, scope)
+
+    shared_parameter_names = {
+        "UserId",
+        "TenantIds",
+        "SaleEmployeeIds",
+        "Condition",
+        "ChangeFilterDate",
+        "FromDate",
+        "ToDate",
+        "Lang",
+        "ProductIds",
+        "ProductCategoryIds",
+        "CustomerIds",
+        "MarketingRouteIds",
+        "LineIds",
+        "EmployeeIds",
+        "MarketerIds",
+        "AttendantIds",
+        "SupervisorIds",
+        "SaleManagerIds",
+        "AssistanceIds",
+        "SaleInvoiceDocumentStatusIds",
+        "SaleReturnDocumentStatusIds",
+        "DeliveryConfirmationDocumentStatusIds",
+        "TransactionTypeIds",
+    }
+
+    assert {key: detail[key] for key in shared_parameter_names} == {
+        key: summary[key] for key in shared_parameter_names
+    }
+    assert summary["VendorId"] == 0
+    assert summary["WarehouseIds"] is None
+    assert summary["ExportTargetTypeIds"] is None
+    assert summary["InvoiceActionTypeIds"] is None
+    assert summary["ExportedStatus"] == 2
+    assert summary["FilerPromissoryNoteSigned"] == 1
+    assert summary["WeightUnit"] == 1
+
+
+def test_summary_parameters_allow_explicit_weight_unit():
+    from application.reporting.reports.total_sale_query import (
+        build_total_sale_summary_procedure_parameters,
+    )
+
+    scope = TotalSaleReportAccessScope(user_id=12, tenant_ids=(3,))
+    parameters = build_total_sale_summary_procedure_parameters(
+        _plan(),
+        scope,
+        weight_unit=2,
+    )
+
+    assert parameters["WeightUnit"] == 2
+
+
+@pytest.mark.parametrize("weight_unit", [True, -1, 256, "1"])
+def test_summary_parameters_reject_invalid_weight_unit(weight_unit):
+    from application.reporting.reports.total_sale_query import (
+        build_total_sale_summary_procedure_parameters,
+    )
+
+    scope = TotalSaleReportAccessScope(user_id=12, tenant_ids=(3,))
+    with pytest.raises(ValueError, match="tinyint"):
+        build_total_sale_summary_procedure_parameters(
+            _plan(),
+            scope,
+            weight_unit=weight_unit,
+        )
