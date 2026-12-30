@@ -75,6 +75,12 @@ def test_rejects_invalid_or_empty_tenant_scope():
         TotalSaleReportAccessScope(user_id=12, tenant_ids=())
 
 
+def test_rejects_tenant_scope_that_would_be_truncated_by_legacy_parameter():
+    scope = TotalSaleReportAccessScope(user_id=12, tenant_ids=tuple(range(1, 100)))
+    with pytest.raises(ValueError, match="parameter size"):
+        build_total_sale_procedure_parameters(_plan(), scope)
+
+
 def test_rejects_non_integer_ids_before_legacy_dynamic_sql():
     scope = TotalSaleReportAccessScope(user_id=12, tenant_ids=(3,))
     plan = _plan(
