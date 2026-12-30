@@ -40,6 +40,7 @@ def create_app(
     app.state.resources = None
     app.state.identity_provider = None
     app.state.authorization_provider = None
+    app.state.reporting_service = None
     app.include_router(health_router)
     app.include_router(management_router)
     return app
