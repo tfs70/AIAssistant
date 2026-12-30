@@ -1,3 +1,5 @@
+import asyncio
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -171,8 +173,8 @@ class DirectFakeProvider:
         return self.result
 
 
-@pytest.mark.asyncio
-async def test_service_passes_only_validated_plan_and_trusted_access_context():
+def test_service_passes_only_validated_plan_and_trusted_access_context():
+    async def run_test():
     definition = ReportDefinition(
         report_id="sales.summary",
         label="Sales summary",
@@ -209,12 +211,13 @@ async def test_service_passes_only_validated_plan_and_trusted_access_context():
         chart_type=ReportChartType.KPI,
     )
 
-    assert await service.execute(plan, scope) == result
-    assert provider.calls == [("sales_summary_v1", plan, scope)]
+        assert await service.execute(plan, scope) == result
+        assert provider.calls == [("sales_summary_v1", plan, scope)]
+    asyncio.run(run_test())
 
 
-@pytest.mark.asyncio
-async def test_service_does_not_call_provider_for_invalid_plan():
+def test_service_does_not_call_provider_for_invalid_plan():
+    async def run_test():
     definition = ReportDefinition(
         report_id="sales.summary",
         label="Sales summary",
@@ -247,13 +250,14 @@ async def test_service_does_not_call_provider_for_invalid_plan():
         chart_type=ReportChartType.KPI,
     )
 
-    with pytest.raises(ReportValidationError):
-        await service.execute(plan, AccessContext("company-1", "manager-1"))
-    assert provider.calls == []
+        with pytest.raises(ReportValidationError):
+            await service.execute(plan, AccessContext("company-1", "manager-1"))
+        assert provider.calls == []
+    asyncio.run(run_test())
 
 
-@pytest.mark.asyncio
-async def test_service_rejects_provider_result_with_unrequested_kpi():
+def test_service_rejects_provider_result_with_unrequested_kpi():
+    async def run_test():
     definition = ReportDefinition(
         report_id="sales.summary",
         label="Sales summary",
@@ -286,5 +290,6 @@ async def test_service_rejects_provider_result_with_unrequested_kpi():
         chart_type=ReportChartType.KPI,
     )
 
-    with pytest.raises(ValueError, match="unrequested KPI"):
-        await service.execute(plan, AccessContext("company-1", "manager-1"))
+        with pytest.raises(ValueError, match="unrequested KPI"):
+            await service.execute(plan, AccessContext("company-1", "manager-1"))
+    asyncio.run(run_test())
