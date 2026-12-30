@@ -13,6 +13,10 @@ from application.reporting.contracts import (
     SortDirection,
 )
 from application.reporting.provider import ReportingProvider
+from application.reporting.sql_server_provider import (
+    SqlServerReportHandler,
+    SqlServerReportingProvider,
+)
 from application.reporting.service import ManagementReportingService, ReportingService
 from application.reporting.registry import (
     ReportQueryPlanValidator,
@@ -46,6 +50,8 @@ __all__ = [
     "ReportQueryPlanValidator",
     "ReportValidationError",
     "ReportingProvider",
+    "SqlServerReportHandler",
+    "SqlServerReportingProvider",
     "ReportingService",
     "ManagementReportingService",
     "ReportValueKind",
