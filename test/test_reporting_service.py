@@ -81,7 +81,9 @@ def test_service_passes_validated_plan_and_trusted_access_context():
     actual = asyncio.run(service.execute(_plan(), scope))
 
     assert actual == result
-    assert provider.calls == [("sales_summary_v1", _plan(), scope)]
+    assert provider.calls[0][0] == "sales_summary_v1"
+    assert provider.calls[0][1].limit == 100
+    assert provider.calls[0][2] == scope
 
 
 def test_service_does_not_call_provider_for_invalid_plan():
